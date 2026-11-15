@@ -1,0 +1,359 @@
+package br.com.conectaplus.api.api;
+
+import br.com.conectaplus.api.domain.ConnectionStatus;
+import com.fasterxml.jackson.annotation.JsonProperty;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Past;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.Period;
+import java.util.Set;
+import java.util.UUID;
+
+public final class ApiDtos {
+    private ApiDtos() {
+    }
+
+    public record RegisterRequest(
+            @NotBlank @Email @Size(max = 320) String email,
+            @NotBlank @Size(min = 6, max = 72) String password,
+            @NotBlank @Size(max = 120) String fullName,
+            @Past LocalDate birthDate,
+            Integer age,
+            @NotBlank @Size(max = 100) String city,
+            @Pattern(regexp = "(?i)SE") String state,
+            Set<String> skills,
+            Set<String> interests,
+            Set<String> needs,
+            String bio) {
+    }
+
+    public record LoginRequest(
+            @NotBlank @Email String email,
+            @NotBlank String password) {
+    }
+
+    public record ProfileUpdateRequest(
+            @NotBlank @Size(max = 120) String fullName,
+            @Past LocalDate birthDate,
+            Integer age,
+            @NotBlank @Size(max = 100) String city,
+            @Pattern(regexp = "(?i)SE") String state,
+            @Size(max = 600) String bio,
+            String avatarUrl,
+            String connectionGoal,
+            @Size(max = 30) Set<@Size(max = 80) String> skillsOffered,
+            @Size(max = 30) Set<@Size(max = 160) String> needs,
+            @Size(max = 30) Set<@Size(max = 80) String> interests,
+            Set<String> skills) {
+    }
+
+    public record ProfileView(
+            UUID userId,
+            String id,
+            String email,
+            String fullName,
+            String name,
+            int age,
+            LocalDate birthDate,
+            String city,
+            String state,
+            String bio,
+            String avatarUrl,
+            String avatar,
+            String connectionGoal,
+            String roleType,
+            Set<String> skillsOffered,
+            Set<String> skills,
+            Set<String> needs,
+            Set<String> interests,
+            Double averageRating,
+            Integer reviewsCount) {
+
+        public static ProfileView of(
+                UUID userId,
+                String email,
+                String fullName,
+                LocalDate birthDate,
+                String city,
+                String state,
+                String bio,
+                String avatarUrl,
+                String connectionGoal,
+                Set<String> skillsOffered,
+                Set<String> needs,
+                Set<String> interests,
+                Double avgRating,
+                Integer revCount) {
+            int calculatedAge = birthDate != null ? Period.between(birthDate, LocalDate.now()).getYears() : 55;
+            String safeAvatar = (avatarUrl != null && !avatarUrl.isBlank())
+                    ? avatarUrl
+                    : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250";
+            String role = "BOTH".equalsIgnoreCase(connectionGoal)
+                    ? "Oferece"
+                    : "TEACH".equalsIgnoreCase(connectionGoal) ? "Ensina" : "Precisa";
+
+            return new ProfileView(
+                    userId,
+                    userId.toString(),
+                    email,
+                    fullName,
+                    fullName,
+                    calculatedAge,
+                    birthDate,
+                    city,
+                    state,
+                    bio,
+                    safeAvatar,
+                    safeAvatar,
+                    connectionGoal,
+                    role,
+                    skillsOffered,
+                    skillsOffered,
+                    needs,
+                    interests,
+                    avgRating != null ? avgRating : 5.0,
+                    revCount != null ? revCount : 0);
+        }
+    }
+
+    public record AuthResponse(
+            String token,
+            ProfileView profile,
+            @JsonProperty("user") ProfileView user) {
+
+        public AuthResponse(String token, ProfileView profile) {
+            this(token, profile, profile);
+        }
+    }
+
+    public record MatchSuggestion(
+            UUID userId,
+            String id,
+            String fullName,
+            String name,
+            int age,
+            String city,
+            String state,
+            String bio,
+            String avatar,
+            String roleType,
+            Set<String> skillsOffered,
+            Set<String> skills,
+            Set<String> needs,
+            Set<String> interests,
+            int compatibility,
+            String explanation,
+            String compatibilityReason) {
+
+        public static MatchSuggestion of(
+                UUID userId,
+                String fullName,
+                int age,
+                String city,
+                String state,
+                String bio,
+                String avatar,
+                String connectionGoal,
+                Set<String> skillsOffered,
+                Set<String> needs,
+                Set<String> interests,
+                int compatibility,
+                String explanation) {
+            String role = "BOTH".equalsIgnoreCase(connectionGoal)
+                    ? "Oferece"
+                    : "TEACH".equalsIgnoreCase(connectionGoal) ? "Ensina" : "Precisa";
+            String safeAvatar = (avatar != null && !avatar.isBlank())
+                    ? avatar
+                    : "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=250";
+
+            return new MatchSuggestion(
+                    userId,
+                    userId.toString(),
+                    fullName,
+                    fullName,
+                    age,
+                    city,
+                    state,
+                    bio,
+                    safeAvatar,
+                    role,
+                    skillsOffered,
+                    skillsOffered,
+                    needs,
+                    interests,
+                    compatibility,
+                    explanation,
+                    explanation);
+        }
+    }
+
+    public record ConnectionRequestBody(
+            UUID recipientId,
+            UUID targetUserId,
+            String message) {
+
+        public UUID targetId() {
+            return recipientId != null ? recipientId : targetUserId;
+        }
+    }
+
+    public record ConnectionStatusBody(@NotNull ConnectionStatus status) {
+    }
+
+    public record ConnectionView(
+            UUID id,
+            UUID otherUserId,
+            String otherName,
+            String otherCity,
+            String otherAvatar,
+            int otherAge,
+            ConnectionStatus status,
+            boolean incoming,
+            String message,
+            Instant createdAt,
+            String connectedSince,
+            String lastMessage,
+            String lastMessageTime,
+            int unreadCount,
+            ProfileView fromUser,
+            ProfileView user) {
+    }
+
+    public record MessageBody(
+            String content,
+            String text) {
+
+        public String messageText() {
+            return (content != null && !content.isBlank()) ? content.trim() : (text != null ? text.trim() : "");
+        }
+    }
+
+    public record MessageView(
+            UUID id,
+            UUID senderId,
+            String senderName,
+            String content,
+            String text,
+            Instant createdAt,
+            String timestamp,
+            boolean isMe,
+            Instant readAt) {
+
+        public static MessageView of(
+                UUID id,
+                UUID senderId,
+                String senderName,
+                String content,
+                Instant createdAt,
+                boolean isMe,
+                Instant readAt) {
+            String timeStr = createdAt != null
+                    ? createdAt.toString().substring(11, 16)
+                    : "";
+            return new MessageView(
+                    id,
+                    senderId,
+                    senderName,
+                    content,
+                    content,
+                    createdAt,
+                    timeStr,
+                    isMe,
+                    readAt);
+        }
+    }
+
+    public record ConversationView(
+            String id,
+            ProfileView participant,
+            String lastMessage,
+            String timestamp,
+            int unread) {
+    }
+
+    public record NotificationView(
+            UUID id,
+            String type,
+            String title,
+            String message,
+            String time,
+            Instant createdAt,
+            Instant readAt,
+            boolean read) {
+
+        public static NotificationView of(UUID id, String type, String message, Instant createdAt, Instant readAt) {
+            String title = switch (type != null ? type.toUpperCase() : "") {
+                case "CONNECTION_REQUEST", "REQUEST" -> "Nova solicitação de conexão";
+                case "CONNECTION_ACCEPTED", "MATCH" -> "Nova conexão realizada!";
+                case "MESSAGE" -> "Nova mensagem no chat";
+                default -> "Atualização Conecta+";
+            };
+            boolean isRead = readAt != null;
+            return new NotificationView(
+                    id,
+                    type,
+                    title,
+                    message,
+                    createdAt != null ? createdAt.toString().substring(0, 10) : "",
+                    createdAt,
+                    readAt,
+                    isRead);
+        }
+    }
+
+    public record ReviewBody(
+            @NotNull UUID connectionId,
+            @Min(1) @Max(5) int rating,
+            @Size(max = 500) String comment) {
+    }
+
+    public record ReviewView(
+            UUID id,
+            UUID connectionId,
+            UUID reviewerId,
+            String reviewerName,
+            int rating,
+            String comment,
+            Instant createdAt) {
+    }
+
+    public record BlockRequest(@NotNull UUID targetUserId) {
+    }
+
+    public record BlockView(
+            UUID id,
+            UUID blockedUserId,
+            String blockedName,
+            Instant createdAt) {
+    }
+
+    public record ReportRequest(
+            @NotNull UUID reportedUserId,
+            @NotBlank @Size(max = 100) String reason,
+            @Size(max = 1000) String details) {
+    }
+
+    public record ReportView(
+            UUID id,
+            UUID reportedUserId,
+            String reportedName,
+            String reason,
+            String details,
+            String status,
+            Instant createdAt) {
+    }
+
+    public record UserSettingsDto(
+            boolean showInExplore,
+            boolean receiveAiRecommendations,
+            boolean highContrast,
+            double fontSizeScale) {
+    }
+}

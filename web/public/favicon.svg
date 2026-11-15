@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 60" fill="none">
+  <!-- Símbolo de Conexão Contínua / Infinito Conecta+ -->
+  <path d="M30 12 C18 12 10 20 10 30 C10 40 18 48 30 48 C42 48 50 36 50 30 C50 24 58 12 70 12 C82 12 90 20 90 30 C90 40 82 48 70 48 C58 48 50 36 50 30 C50 24 42 12 30 12 Z" 
+        stroke="#0F4C47" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="30" cy="30" r="7" fill="#E85D3F" />
+  <circle cx="70" cy="30" r="7" fill="#E85D3F" />
+</svg>
+
