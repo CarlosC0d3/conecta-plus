@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Heart, Sparkles, MessageSquare, Check, X, Users, UserPlus, Star } from 'lucide-react';
+import { Heart, Sparkles, MessageSquare, Check, X, Users, UserPlus, Star, History, ArrowRight } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
@@ -8,10 +8,11 @@ import api from '../../services/api';
 
 export default function MatchesPage() {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState('recommendations'); // 'recommendations' | 'connected' | 'requests'
+  const [activeTab, setActiveTab] = useState('recommendations'); // 'recommendations' | 'connected' | 'requests' | 'history'
   const [recommendations, setRecommendations] = useState([]);
   const [connected, setConnected] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [historyItems, setHistoryItems] = useState([]);
   const [feedback, setFeedback] = useState('');
   const [matchModalUser, setMatchModalUser] = useState(null);
   const [reviewModalItem, setReviewModalItem] = useState(null);
@@ -22,14 +23,16 @@ export default function MatchesPage() {
   useEffect(() => {
     async function loadData() {
       try {
-        const [recs, conns, reqs] = await Promise.all([
+        const [recs, conns, reqs, hist] = await Promise.all([
           api.getRecommendations(),
           api.getConnectedMatches(),
-          api.getRequests()
+          api.getRequests(),
+          api.getInteractionHistory().catch(() => [])
         ]);
         setRecommendations(recs || []);
         setConnected(conns || []);
         setRequests(reqs || []);
+        setHistoryItems(hist || []);
       } catch (err) {
         console.error('Erro ao carregar matches:', err);
       } finally {
@@ -172,6 +175,27 @@ export default function MatchesPage() {
         >
           <UserPlus size={18} />
           <span>Solicitações Recebidas ({requests.length})</span>
+        </button>
+
+        <button
+          role="tab"
+          aria-selected={activeTab === 'history'}
+          onClick={() => {
+            setActiveTab('history');
+            api.getInteractionHistory().then((h) => setHistoryItems(h || [])).catch(() => {});
+          }}
+          style={{
+            padding: '10px 18px',
+            borderRadius: 'var(--radius-md)',
+            fontWeight: 700,
+            fontSize: 'var(--font-size-base)',
+            backgroundColor: activeTab === 'history' ? 'var(--color-secondary)' : 'transparent',
+            color: activeTab === 'history' ? '#FFFFFF' : 'var(--color-text-body)',
+            gap: '8px'
+          }}
+        >
+          <History size={18} />
+          <span>Histórico de Interações ({historyItems.length})</span>
         </button>
       </div>
 
@@ -338,6 +362,60 @@ export default function MatchesPage() {
                         Recusar
                       </Button>
                     </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Conteúdo da Aba 4: Histórico de Interações */}
+      {activeTab === 'history' && (
+        <div>
+          {historyItems.length === 0 ? (
+            <Card style={{ textAlign: 'center', padding: '40px' }}>
+              <p style={{ color: 'var(--color-text-muted)' }}>
+                Nenhum histórico registrado ainda. Conecte-se com novos membros para construir sua jornada de saberes!
+              </p>
+            </Card>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+              {historyItems.map((item) => (
+                <Card key={item.id} style={{ padding: '20px 24px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                      <img
+                        src={item.otherUserAvatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250'}
+                        alt=""
+                        style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover' }}
+                      />
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <h3 style={{ fontSize: 'var(--font-size-lg)', margin: 0 }}>{item.title}</h3>
+                          <Badge variant={item.type === 'CONNECTION_ACCEPTED' ? 'success' : 'primary'}>
+                            {item.type === 'CONNECTION_ACCEPTED' ? 'Conectado' : item.type === 'REQUEST_RECEIVED' ? 'Recebida' : 'Enviada'}
+                          </Badge>
+                        </div>
+                        <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', marginTop: '4px', marginBottom: 0 }}>
+                          {item.description}
+                        </p>
+                        {item.formattedDate && (
+                          <span style={{ fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)', display: 'block', marginTop: '6px' }}>
+                            Data do registro: {item.formattedDate}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <Button
+                      variant="outline"
+                      size="small"
+                      onClick={() => navigate('/app/mensagens')}
+                      icon={ArrowRight}
+                    >
+                      Ver no Chat
+                    </Button>
                   </div>
                 </Card>
               ))}

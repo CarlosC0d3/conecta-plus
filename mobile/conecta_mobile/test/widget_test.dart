@@ -68,6 +68,12 @@ void main() {
         if (request.url.path.endsWith('/matches')) {
           return http.Response('[]', 200);
         }
+        if (request.url.path.endsWith('/connections') ||
+            request.url.path.endsWith('/connections/history') ||
+            request.url.path.endsWith('/notifications') ||
+            request.url.path.endsWith('/settings')) {
+          return http.Response('[]', 200);
+        }
         return http.Response(jsonEncode({'message': 'Unexpected request'}), 404);
       }),
       tokenStore: tokenStore,

@@ -432,6 +432,169 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  Future<void> _showForgotPasswordSheet() async {
+    final emailController = TextEditingController(text: _email.text.trim());
+    final codeController = TextEditingController();
+    final newPassController = TextEditingController();
+    int step = 1;
+    String? localError;
+    String? localMsg;
+    bool localBusy = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) => Padding(
+          padding: EdgeInsets.fromLTRB(24, 24, 24, MediaQuery.of(ctx).viewInsets.bottom + 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Recuperação de Senha',
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => Navigator.of(ctx).pop(),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                step == 1
+                    ? 'Informe seu e-mail cadastrado para gerar o código de redefinição.'
+                    : 'Insira o código de 6 dígitos e defina sua nova senha.',
+                style: const TextStyle(fontSize: 15, color: MobileColors.muted),
+              ),
+              if (localError != null) ...[
+                const SizedBox(height: 12),
+                Text(localError!, style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600)),
+              ],
+              if (localMsg != null) ...[
+                const SizedBox(height: 12),
+                Text(localMsg!, style: const TextStyle(color: MobileColors.teal, fontWeight: FontWeight.w700)),
+              ],
+              const SizedBox(height: 16),
+              if (step == 1) ...[
+                TextFormField(
+                  controller: emailController,
+                  keyboardType: TextInputType.emailAddress,
+                  decoration: const InputDecoration(
+                    labelText: 'E-mail cadastrado',
+                    hintText: 'seu@email.com',
+                    prefixIcon: Icon(Icons.mail_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: localBusy
+                      ? null
+                      : () async {
+                          if (!emailController.text.contains('@')) {
+                            setModalState(() => localError = 'Informe um e-mail válido.');
+                            return;
+                          }
+                          setModalState(() {
+                            localBusy = true;
+                            localError = null;
+                          });
+                          try {
+                            final res = await widget.api.forgotPassword(emailController.text.trim());
+                            if (res['resetCode'] != null) {
+                              codeController.text = res['resetCode'].toString();
+                            }
+                            setModalState(() {
+                              step = 2;
+                              localMsg = res['message']?.toString() ?? 'Código gerado com sucesso.';
+                            });
+                          } catch (e) {
+                            setModalState(() => localError = e.toString());
+                          } finally {
+                            setModalState(() => localBusy = false);
+                          }
+                        },
+                  child: localBusy
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Gerar código'),
+                ),
+              ] else ...[
+                TextFormField(
+                  controller: codeController,
+                  decoration: const InputDecoration(
+                    labelText: 'Código de 6 dígitos',
+                    hintText: '123456',
+                    prefixIcon: Icon(Icons.pin_rounded),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: newPassController,
+                  obscureText: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Nova senha',
+                    hintText: 'Mínimo de 6 caracteres',
+                    prefixIcon: Icon(Icons.lock_outline_rounded),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                ElevatedButton(
+                  onPressed: localBusy
+                      ? null
+                      : () async {
+                          if (newPassController.text.length < 6) {
+                            setModalState(() => localError = 'A nova senha deve ter no mínimo 6 caracteres.');
+                            return;
+                          }
+                          setModalState(() {
+                            localBusy = true;
+                            localError = null;
+                          });
+                          try {
+                            await widget.api.resetPassword(
+                              email: emailController.text.trim(),
+                              resetCode: codeController.text.trim(),
+                              newPassword: newPassController.text.trim(),
+                            );
+                            if (ctx.mounted) {
+                              Navigator.of(ctx).pop();
+                            }
+                            if (mounted) {
+                              setState(() {
+                                _email.text = emailController.text.trim();
+                              });
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text('Senha redefinida com sucesso! Faça login com a nova senha.'),
+                                  backgroundColor: MobileColors.teal,
+                                ),
+                              );
+                            }
+                          } catch (e) {
+                            setModalState(() => localError = e.toString());
+                          } finally {
+                            setModalState(() => localBusy = false);
+                          }
+                        },
+                  child: localBusy
+                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : const Text('Redefinir senha'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() {
@@ -482,6 +645,20 @@ class _LoginScreenState extends State<LoginScreen> {
                 obscureText: true,
                 decoration: const InputDecoration(hintText: 'Sua senha'),
                 validator: (val) => val == null || val.isEmpty ? 'Informe sua senha.' : null,
+              ),
+              Align(
+                alignment: Alignment.centerRight,
+                child: TextButton(
+                  onPressed: _showForgotPasswordSheet,
+                  child: const Text(
+                    'Esqueceu sua senha?',
+                    style: TextStyle(
+                      color: MobileColors.teal,
+                      fontWeight: FontWeight.w700,
+                      decoration: TextDecoration.underline,
+                    ),
+                  ),
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

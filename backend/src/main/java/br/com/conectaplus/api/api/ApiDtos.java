@@ -350,6 +350,28 @@ public final class ApiDtos {
             Instant createdAt) {
     }
 
+    public record ForgotPasswordRequest(
+            @NotBlank @Email String email) {
+    }
+
+    public record ResetPasswordRequest(
+            @NotBlank @Email String email,
+            @NotBlank String resetCode,
+            @NotBlank @Size(min = 6) String newPassword) {
+    }
+
+    public record InteractionItemView(
+            UUID id,
+            String type,
+            String title,
+            String description,
+            UUID otherUserId,
+            String otherUserName,
+            String otherUserAvatar,
+            Instant timestamp,
+            String formattedDate) {
+    }
+
     public record UserSettingsDto(
             boolean showInExplore,
             boolean receiveAiRecommendations,

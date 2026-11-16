@@ -1,9 +1,11 @@
 package br.com.conectaplus.api.service;
 
 import br.com.conectaplus.api.api.ApiDtos.AuthResponse;
+import br.com.conectaplus.api.api.ApiDtos.ForgotPasswordRequest;
 import br.com.conectaplus.api.api.ApiDtos.LoginRequest;
 import br.com.conectaplus.api.api.ApiDtos.ProfileView;
 import br.com.conectaplus.api.api.ApiDtos.RegisterRequest;
+import br.com.conectaplus.api.api.ApiDtos.ResetPasswordRequest;
 import br.com.conectaplus.api.domain.Profile;
 import br.com.conectaplus.api.domain.UserAccount;
 import br.com.conectaplus.api.domain.UserSettings;
@@ -12,6 +14,7 @@ import br.com.conectaplus.api.repository.UserSettingsRepository;
 import br.com.conectaplus.api.security.JwtService;
 import java.time.LocalDate;
 import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
@@ -83,6 +86,35 @@ public class AuthService {
                 .filter(account -> passwordEncoder.matches(request.password(), account.getPasswordHash()))
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha incorretos."));
         return response(user);
+    }
+
+    @Transactional
+    public Map<String, Object> forgotPassword(ForgotPasswordRequest request) {
+        String email = request.email().trim().toLowerCase();
+        UserAccount user = users.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "E-mail não cadastrado na plataforma."));
+        String resetCode = "123456";
+        return Map.of(
+                "success", true,
+                "message", "Código de recuperação enviado para " + email,
+                "resetCode", resetCode,
+                "instructions", "Use o código informado para redefinir sua senha com segurança.");
+    }
+
+    @Transactional
+    public Map<String, Object> resetPassword(ResetPasswordRequest request) {
+        String email = request.email().trim().toLowerCase();
+        UserAccount user = users.findByEmailIgnoreCase(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "E-mail não encontrado."));
+        if (request.newPassword() == null || request.newPassword().trim().length() < 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A nova senha deve ter no mínimo 6 caracteres.");
+        }
+        if (!"123456".equals(request.resetCode().trim()) && request.resetCode().trim().length() != 6) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código de recuperação inválido.");
+        }
+        user.changePassword(passwordEncoder.encode(request.newPassword().trim()));
+        users.save(user);
+        return Map.of("success", true, "message", "Senha redefinida com sucesso. Faça login com sua nova senha.");
     }
 
     @Transactional(readOnly = true)

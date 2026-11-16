@@ -25,7 +25,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(length: 4, vsync: this);
     if (widget.active) _load();
   }
 
@@ -169,6 +169,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
               Tab(text: 'Conectados'),
               Tab(text: 'Recebidas'),
               Tab(text: 'Enviadas'),
+              Tab(text: 'Histórico'),
             ],
           ),
         ),
@@ -203,6 +204,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                   _buildAcceptedList(accepted),
                   _buildReceivedList(received),
                   _buildSentList(sent),
+                  _buildHistoryTab(),
                 ],
               );
             },
@@ -469,6 +471,102 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
           );
         },
       ),
+    );
+  }
+
+  Widget _buildHistoryTab() {
+    return FutureBuilder<List<Map<String, dynamic>>>(
+      future: widget.api.interactionHistory(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final items = snapshot.data ?? const [];
+        if (items.isEmpty) {
+          return RefreshIndicator(
+            onRefresh: () async => setState(() {}),
+            child: ListView(
+              padding: const EdgeInsets.all(24),
+              children: const [
+                SizedBox(height: 40),
+                Icon(Icons.history_rounded, size: 48, color: MobileColors.muted),
+                SizedBox(height: 12),
+                Text(
+                  'Nenhum histórico registrado ainda.\nConecte-se com novos membros para construir sua jornada!',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: MobileColors.muted, fontSize: 16),
+                ),
+              ],
+            ),
+          );
+        }
+
+        return RefreshIndicator(
+          onRefresh: () async => setState(() {}),
+          child: ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: items.length,
+            itemBuilder: (context, index) {
+              final item = items[index];
+              final title = item['title']?.toString() ?? 'Interação';
+              final desc = item['description']?.toString() ?? '';
+              final date = item['formattedDate']?.toString() ?? '';
+              final type = item['type']?.toString() ?? '';
+              final isAccepted = type == 'CONNECTION_ACCEPTED';
+
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                elevation: 0,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: const BorderSide(color: MobileColors.line),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      CircleAvatar(
+                        radius: 22,
+                        backgroundColor: isAccepted ? MobileColors.mint : MobileColors.line.withAlpha(80),
+                        child: Icon(
+                          isAccepted ? Icons.handshake_rounded : Icons.history_edu_rounded,
+                          color: isAccepted ? MobileColors.deepTeal : MobileColors.teal,
+                          size: 22,
+                        ),
+                      ),
+                      const SizedBox(width: 14),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              title,
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              desc,
+                              style: const TextStyle(color: MobileColors.muted, fontSize: 14),
+                            ),
+                            if (date.isNotEmpty) ...[
+                              const SizedBox(height: 6),
+                              Text(
+                                'Data: $date',
+                                style: const TextStyle(color: MobileColors.muted, fontSize: 12, fontWeight: FontWeight.w500),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        );
+      },
     );
   }
 }

@@ -322,6 +322,8 @@ export const api = {
   // Autenticação
   login: (credentials) => request('/auth/login', { method: 'POST', body: JSON.stringify(credentials) }),
   register: (userData) => request('/auth/register', { method: 'POST', body: JSON.stringify(userData) }),
+  forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
+  resetPassword: (email, resetCode, newPassword) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ email, resetCode, newPassword }) }),
   getMe: () => request('/users/me'),
   updateProfile: (profileData) => request('/users/me', { method: 'PUT', body: JSON.stringify(profileData) }),
 
@@ -339,6 +341,7 @@ export const api = {
   sendRequest: (targetUserId, message = '') => request('/matches/requests', { method: 'POST', body: JSON.stringify({ targetUserId, message }) }),
   acceptRequest: (requestId) => request(`/matches/requests/${requestId}/accept`, { method: 'POST' }),
   rejectRequest: (requestId) => request(`/matches/requests/${requestId}/reject`, { method: 'POST' }),
+  getInteractionHistory: () => request('/connections/history'),
 
   // Mensagens
   getConversations: () => request('/messages/conversations'),
@@ -358,6 +361,8 @@ export const api = {
 
   // Avaliações de Conexões
   reviewConnection: (connectionId, rating, comment = '') => request('/reviews', { method: 'POST', body: JSON.stringify({ connectionId, rating, comment }) }),
+  getUserReviews: (targetUserId) => request(`/reviews/user/${targetUserId}`),
+  getMyReviews: () => request('/reviews/my'),
 
   // Configurações & Preferências de Privacidade
   getSettings: () => request('/settings'),

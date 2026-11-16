@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { Mail, Lock, AlertCircle, ArrowLeft } from 'lucide-react';
+import { Mail, Lock, AlertCircle, ArrowLeft, KeyRound, CheckCircle2, X } from 'lucide-react';
 import Logo from '../../components/common/Logo';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
 import AccessibilityBar from '../../components/common/AccessibilityBar';
 import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -16,6 +17,70 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  // Estados de recuperação de senha
+  const [showForgotModal, setShowForgotModal] = useState(false);
+  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotStep, setForgotStep] = useState(1); // 1 = solicitar email, 2 = código + nova senha
+  const [resetCode, setResetCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [forgotBusy, setForgotBusy] = useState(false);
+  const [forgotMsg, setForgotMsg] = useState(null);
+  const [forgotErr, setForgotErr] = useState('');
+
+  const handleForgotSubmit = async (e) => {
+    e.preventDefault();
+    setForgotErr('');
+    setForgotMsg(null);
+    if (!forgotEmail.trim()) {
+      setForgotErr('Informe seu e-mail cadastrado.');
+      return;
+    }
+    setForgotBusy(true);
+    try {
+      const res = await api.forgotPassword(forgotEmail.trim());
+      setForgotMsg(res.message || 'Código gerado com sucesso.');
+      if (res.resetCode) {
+        setResetCode(res.resetCode);
+      }
+      setForgotStep(2);
+    } catch (err) {
+      setForgotErr(err.message || 'E-mail não encontrado no sistema.');
+    } finally {
+      setForgotBusy(false);
+    }
+  };
+
+  const handleResetSubmit = async (e) => {
+    e.preventDefault();
+    setForgotErr('');
+    setForgotMsg(null);
+    if (!resetCode.trim() || !newPassword.trim()) {
+      setForgotErr('Preencha o código e a nova senha.');
+      return;
+    }
+    if (newPassword.trim().length < 6) {
+      setForgotErr('A nova senha deve ter no mínimo 6 caracteres.');
+      return;
+    }
+    setForgotBusy(true);
+    try {
+      const res = await api.resetPassword(forgotEmail.trim(), resetCode.trim(), newPassword.trim());
+      setForgotMsg(res.message || 'Senha redefinida com sucesso!');
+      setEmail(forgotEmail.trim());
+      setTimeout(() => {
+        setShowForgotModal(false);
+        setForgotStep(1);
+        setForgotMsg(null);
+        setNewPassword('');
+        setResetCode('');
+      }, 2000);
+    } catch (err) {
+      setForgotErr(err.message || 'Falha ao redefinir a senha. Verifique o código.');
+    } finally {
+      setForgotBusy(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -100,6 +165,30 @@ export default function LoginPage() {
                 required
               />
 
+              <div style={{ textAlign: 'right', marginTop: '-8px', marginBottom: '16px' }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setForgotEmail(email);
+                    setShowForgotModal(true);
+                    setForgotStep(1);
+                    setForgotErr('');
+                    setForgotMsg(null);
+                  }}
+                  style={{
+                    background: 'none',
+                    border: 'none',
+                    color: 'var(--color-primary)',
+                    fontSize: 'var(--font-size-sm)',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    textDecoration: 'underline'
+                  }}
+                >
+                  Esqueceu sua senha?
+                </button>
+              </div>
+
               <Button
                 type="submit"
                 variant="primary"
@@ -129,6 +218,199 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+
+      {showForgotModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="forgot-modal-title"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.6)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '16px',
+            zIndex: 1000
+          }}
+        >
+          <div
+            style={{
+              backgroundColor: 'var(--color-bg-card)',
+              borderRadius: 'var(--radius-md)',
+              maxWidth: '460px',
+              width: '100%',
+              padding: '28px',
+              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.3)',
+              position: 'relative'
+            }}
+          >
+            <button
+              onClick={() => setShowForgotModal(false)}
+              aria-label="Fechar janela"
+              style={{
+                position: 'absolute',
+                top: '16px',
+                right: '16px',
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: 'var(--color-text-muted)',
+                padding: '8px'
+              }}
+            >
+              <X size={22} />
+            </button>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
+              <div
+                style={{
+                  width: '42px',
+                  height: '42px',
+                  borderRadius: '50%',
+                  backgroundColor: 'var(--color-primary-bg)',
+                  color: 'var(--color-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center'
+                }}
+              >
+                <KeyRound size={22} />
+              </div>
+              <div>
+                <h2 id="forgot-modal-title" style={{ fontSize: 'var(--font-size-lg)', fontWeight: 700, margin: 0 }}>
+                  Recuperação de Senha
+                </h2>
+                <p style={{ margin: 0, fontSize: 'var(--font-size-xs)', color: 'var(--color-text-muted)' }}>
+                  {forgotStep === 1 ? 'Passo 1 de 2: Confirmação de e-mail' : 'Passo 2 de 2: Nova senha'}
+                </p>
+              </div>
+            </div>
+
+            {forgotErr && (
+              <div
+                role="alert"
+                style={{
+                  backgroundColor: 'var(--color-danger-bg)',
+                  color: 'var(--color-danger)',
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  marginBottom: '16px',
+                  fontSize: 'var(--font-size-sm)',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                <AlertCircle size={18} />
+                <span>{forgotErr}</span>
+              </div>
+            )}
+
+            {forgotMsg && (
+              <div
+                style={{
+                  backgroundColor: 'var(--color-success-bg, #ecfdf5)',
+                  color: 'var(--color-success, #059669)',
+                  padding: '10px 14px',
+                  borderRadius: 'var(--radius-sm)',
+                  marginBottom: '16px',
+                  fontSize: 'var(--font-size-sm)',
+                  fontWeight: 600,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px'
+                }}
+              >
+                <CheckCircle2 size={18} />
+                <span>{forgotMsg}</span>
+              </div>
+            )}
+
+            {forgotStep === 1 ? (
+              <form onSubmit={handleForgotSubmit}>
+                <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-body)', marginBottom: '16px' }}>
+                  Informe o e-mail cadastrado na plataforma para gerarmos o seu código de redefinição de senha:
+                </p>
+                <Input
+                  label="E-mail cadastrado"
+                  type="email"
+                  placeholder="exemplo@email.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  icon={Mail}
+                  required
+                />
+                <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setShowForgotModal(false)}
+                    style={{ flex: 1 }}
+                  >
+                    Cancelar
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    isLoading={forgotBusy}
+                    style={{ flex: 1 }}
+                  >
+                    Gerar Código
+                  </Button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleResetSubmit}>
+                <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-body)', marginBottom: '16px' }}>
+                  Insira o código de 6 dígitos e defina sua nova senha de acesso:
+                </p>
+                <Input
+                  label="Código de verificação"
+                  type="text"
+                  placeholder="Ex: 123456"
+                  value={resetCode}
+                  onChange={(e) => setResetCode(e.target.value)}
+                  icon={KeyRound}
+                  required
+                />
+                <Input
+                  label="Nova Senha"
+                  type="password"
+                  placeholder="Mínimo de 6 caracteres"
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  icon={Lock}
+                  required
+                />
+                <div style={{ display: 'flex', gap: '12px', marginTop: '20px' }}>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setForgotStep(1)}
+                    style={{ flex: 1 }}
+                  >
+                    Voltar
+                  </Button>
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    isLoading={forgotBusy}
+                    style={{ flex: 1 }}
+                  >
+                    Redefinir Senha
+                  </Button>
+                </div>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

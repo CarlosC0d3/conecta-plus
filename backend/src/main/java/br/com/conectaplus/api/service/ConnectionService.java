@@ -1,6 +1,7 @@
 package br.com.conectaplus.api.service;
 
 import br.com.conectaplus.api.api.ApiDtos.ConnectionView;
+import br.com.conectaplus.api.api.ApiDtos.InteractionItemView;
 import br.com.conectaplus.api.api.ApiDtos.ProfileView;
 import br.com.conectaplus.api.domain.ConnectionRequest;
 import br.com.conectaplus.api.domain.ConnectionStatus;
@@ -68,6 +69,47 @@ public class ConnectionService {
                 .filter(c -> !isBlocked(userId, c))
                 .map(connection -> toView(connection, userId))
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<InteractionItemView> getInteractionHistory(UUID userId) {
+        List<ConnectionRequest> userConns = connections.findByRequesterIdOrRecipientIdOrderByCreatedAtDesc(userId, userId);
+        List<InteractionItemView> items = new java.util.ArrayList<>();
+
+        for (ConnectionRequest conn : userConns) {
+            if (isBlocked(userId, conn)) continue;
+            boolean incoming = conn.getRecipient().getId().equals(userId);
+            UserAccount other = incoming ? conn.getRequester() : conn.getRecipient();
+            String otherName = other.getProfile() != null ? other.getProfile().getFullName() : "Membro Conecta+";
+            String otherAvatar = (other.getProfile() != null && other.getProfile().getAvatarUrl() != null && !other.getProfile().getAvatarUrl().isBlank())
+                    ? other.getProfile().getAvatarUrl()
+                    : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250";
+
+            if (conn.getStatus() == ConnectionStatus.ACCEPTED) {
+                items.add(new InteractionItemView(
+                        conn.getId(),
+                        "CONNECTION_ACCEPTED",
+                        "Conexão com " + otherName,
+                        "Conexão confirmada para troca de saberes e aprendizagem mútua.",
+                        other.getId(),
+                        otherName,
+                        otherAvatar,
+                        conn.getCreatedAt(),
+                        conn.getCreatedAt() != null ? conn.getCreatedAt().toString().substring(0, 10) : ""));
+            } else if (conn.getStatus() == ConnectionStatus.PENDING) {
+                items.add(new InteractionItemView(
+                        conn.getId(),
+                        incoming ? "REQUEST_RECEIVED" : "REQUEST_SENT",
+                        incoming ? "Solicitação de " + otherName : "Solicitação para " + otherName,
+                        conn.getMessage() != null && !conn.getMessage().isBlank() ? conn.getMessage() : "Interesse em compartilhar experiências e conhecimentos.",
+                        other.getId(),
+                        otherName,
+                        otherAvatar,
+                        conn.getCreatedAt(),
+                        conn.getCreatedAt() != null ? conn.getCreatedAt().toString().substring(0, 10) : ""));
+            }
+        }
+        return items;
     }
 
     @Transactional

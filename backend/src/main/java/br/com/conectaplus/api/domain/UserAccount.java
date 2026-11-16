@@ -63,6 +63,10 @@ public class UserAccount {
         return passwordHash;
     }
 
+    public void changePassword(String newPasswordHash) {
+        this.passwordHash = newPasswordHash;
+    }
+
     public Profile getProfile() {
         return profile;
     }

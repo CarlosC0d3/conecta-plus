@@ -3,6 +3,7 @@ package br.com.conectaplus.api.api;
 import br.com.conectaplus.api.api.ApiDtos.ConnectionRequestBody;
 import br.com.conectaplus.api.api.ApiDtos.ConnectionStatusBody;
 import br.com.conectaplus.api.api.ApiDtos.ConnectionView;
+import br.com.conectaplus.api.api.ApiDtos.InteractionItemView;
 import br.com.conectaplus.api.service.ConnectionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -32,6 +33,12 @@ public class ConnectionController {
     @Operation(summary = "Listar todas as conexões e solicitações do usuário")
     public List<ConnectionView> list(@AuthenticationPrincipal UUID userId) {
         return connectionService.list(userId);
+    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Obter histórico cronológico de interações do usuário")
+    public List<InteractionItemView> history(@AuthenticationPrincipal UUID userId) {
+        return connectionService.getInteractionHistory(userId);
     }
 
     @PostMapping

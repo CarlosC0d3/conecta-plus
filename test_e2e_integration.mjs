@@ -195,8 +195,39 @@ async function run() {
   if (rUnblock.status !== 204 && rUnblock.status !== 200) throw new Error('Erro ao desbloquear usuário');
   console.log(' -> Usuário desbloqueado com sucesso.');
 
+  // Step 10: Interaction History & Reviews Verification
+  console.log('\n[10/11] Validando histórico unificado de interações e avaliações recebidas...');
+  const rHistory = await req('GET', '/connections/history', null, tokenMaria);
+  if (rHistory.status !== 200 || !Array.isArray(rHistory.data)) throw new Error('Falha ao obter histórico de interações');
+  console.log(` -> Histórico obtido com ${rHistory.data.length} registros cronológicos.`);
+
+  const rMyReviews = await req('GET', '/reviews/my', null, tokenJoao);
+  if (rMyReviews.status !== 200 || !Array.isArray(rMyReviews.data)) throw new Error('Falha ao obter avaliações recebidas por João');
+  console.log(` -> Avaliações recebidas por João verificadas com sucesso (${rMyReviews.data.length} avaliações).`);
+
+  // Step 11: Password Recovery & Security Flow
+  console.log('\n[11/11] Testando fluxo completo de recuperação de senha...');
+  const rForgot = await req('POST', '/auth/forgot-password', { email: emailMaria });
+  if (rForgot.status !== 200 || !rForgot.data.resetCode) throw new Error('Falha na solicitação de recuperação de senha');
+  console.log(` -> Solicitação confirmada com código gerado: ${rForgot.data.resetCode}`);
+
+  const rReset = await req('POST', '/auth/reset-password', {
+    email: emailMaria,
+    resetCode: rForgot.data.resetCode,
+    newPassword: 'nova-senha-segura-maria-50',
+  });
+  if (rReset.status !== 200) throw new Error('Falha ao redefinir a senha');
+  console.log(' -> Senha redefinida com sucesso.');
+
+  const rNewLogin = await req('POST', '/auth/login', {
+    email: emailMaria,
+    password: 'nova-senha-segura-maria-50',
+  });
+  if (rNewLogin.status !== 200 || !rNewLogin.data.token) throw new Error('Falha ao logar com a nova senha');
+  console.log(' -> Login com nova senha autenticado com sucesso e novo JWT gerado.');
+
   console.log('\n' + '='.repeat(65));
-  console.log('  TODOS OS 9 PASSOS DO FLUXO E2E FORAM CONCLUÍDOS COM 100% DE SUCESSO!');
+  console.log('  TODOS OS 11 PASSOS DO FLUXO E2E FORAM CONCLUÍDOS COM 100% DE SUCESSO!');
   console.log('='.repeat(65));
 }
 
