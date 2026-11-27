@@ -26,6 +26,7 @@ export default function SettingsPage() {
 
   const [blockedUsers, setBlockedUsers] = useState([]);
   const [feedback, setFeedback] = useState('');
+  const [savingSettings, setSavingSettings] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -48,31 +49,18 @@ export default function SettingsPage() {
     loadSettingsAndBlocks();
   }, []);
 
-  const handleToggleExplore = async (e) => {
-    const val = e.target.checked;
-    const updated = { ...settings, showInExplore: val };
-    setSettings(updated);
-    try {
-      await api.updateSettings(updated);
-      setFeedback('Preferência de visibilidade salva com sucesso.');
-      setTimeout(() => setFeedback(''), 3500);
-    } catch (err) {
-      console.error(err);
-    }
+  const updatePreference = async (key, value) => {
+    if (savingSettings) return;
+    const previous = settings;
+    const updated = {...settings, [key]:value};
+    setSavingSettings(true); setSettings(updated);
+    try { const saved=await api.updateSettings(updated); setSettings(saved); setFeedback(key==='learningConsent'?'Autorização atualizada.':'Preferência salva.'); }
+    catch(err) { setSettings(previous); setFeedback(err.message || 'Não foi possível salvar. Tente novamente.'); }
+    finally { setSavingSettings(false); }
   };
-
-  const handleToggleAi = async (e) => {
-    const val = e.target.checked;
-    const updated = { ...settings, receiveAiRecommendations: val };
-    setSettings(updated);
-    try {
-      await api.updateSettings(updated);
-      setFeedback('Preferência de IA salva com sucesso.');
-      setTimeout(() => setFeedback(''), 3500);
-    } catch (err) {
-      console.error(err);
-    }
-  };
+  const handleToggleExplore = e => updatePreference('showInExplore', e.target.checked);
+  const handleToggleAi = e => updatePreference('receiveAiRecommendations', e.target.checked);
+  const handleLearningConsent = e => updatePreference('learningConsent', e.target.checked);
 
   const handleUnblock = async (blockedUserId, name) => {
     try {
@@ -177,7 +165,7 @@ export default function SettingsPage() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
             <input
-              type="checkbox"
+              type="checkbox" disabled={savingSettings}
               checked={settings.showInExplore}
               onChange={handleToggleExplore}
               style={{ width: '22px', height: '22px', minHeight: 'auto' }}
@@ -190,19 +178,20 @@ export default function SettingsPage() {
 
           <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: 'pointer' }}>
             <input
-              type="checkbox"
+              type="checkbox" disabled={savingSettings}
               checked={settings.receiveAiRecommendations}
               onChange={handleToggleAi}
               style={{ width: '22px', height: '22px', minHeight: 'auto' }}
             />
             <div>
-              <span style={{ fontWeight: 600, display: 'block' }}>Receber sugestões inteligentes da IA</span>
+              <span style={{ fontWeight: 600, display: 'block' }}>Receber sugestões por afinidade</span>
               <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)' }}>Permite calcular compatibilidade com base em habilidades e interesses</span>
             </div>
           </label>
         </div>
       </Card>
 
+      <Card><label><input type="checkbox" disabled={savingSettings} checked={settings.learningConsent===true} onChange={handleLearningConsent}/> Ajudar a melhorar as sugestões</label><p>Opcional: autoriza usar suas avaliações e os saberes e interesses dos perfis, sem nome, contato ou mensagens, em estudos de melhoria. Só coletamos quando ambas as pessoas autorizam. Você pode desativar e excluir os registros de aprendizado ainda mantidos na plataforma.</p></Card>
       {/* Seção 3: Usuários Bloqueados */}
       <Card style={{ padding: '28px' }}>
         <h2 style={{ fontSize: 'var(--font-size-xl)', display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>

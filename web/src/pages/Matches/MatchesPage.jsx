@@ -1,3 +1,4 @@
+import Avatar from '../../components/common/Avatar';
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Heart, Sparkles, MessageSquare, Check, X, Users, UserPlus, Star, History, ArrowRight } from 'lucide-react';
@@ -16,15 +17,32 @@ export default function MatchesPage() {
   const [feedback, setFeedback] = useState('');
   const [matchModalUser, setMatchModalUser] = useState(null);
   const [reviewModalItem, setReviewModalItem] = useState(null);
-  const [reviewRating, setReviewRating] = useState(5);
+  const [reviewRating, setReviewRating] = useState(0);
   const [reviewComment, setReviewComment] = useState('');
   const [isLoading, setIsLoading] = useState(true);
+  const [recommendationError, setRecommendationError] = useState('');
+  const [sendingConnection, setSendingConnection] = useState(false);
+
+  const requestConnection = async () => {
+    if (!matchModalUser || sendingConnection) return;
+    setSendingConnection(true);
+    try {
+      await api.sendRequest(matchModalUser.id, 'Olá! Gostaria de trocar conhecimentos.');
+      setRecommendations(list => list.filter(person => person.id !== matchModalUser.id));
+      setMatchModalUser(null);
+      setFeedback('Solicitação enviada. Aguarde o aceite para conversar.');
+    } catch (error) {
+      setFeedback(error.message || 'Não foi possível solicitar a conexão.');
+    } finally {
+      setSendingConnection(false);
+    }
+  };
 
   useEffect(() => {
     async function loadData() {
       try {
         const [recs, conns, reqs, hist] = await Promise.all([
-          api.getRecommendations(),
+          api.getRecommendations().catch(err => { setRecommendationError(err.message); return []; }),
           api.getConnectedMatches(),
           api.getRequests(),
           api.getInteractionHistory().catch(() => [])
@@ -34,7 +52,7 @@ export default function MatchesPage() {
         setRequests(reqs || []);
         setHistoryItems(hist || []);
       } catch (err) {
-        console.error('Erro ao carregar matches:', err);
+        setRecommendationError(err.message || 'Não foi possível carregar as recomendações.');
       } finally {
         setIsLoading(false);
       }
@@ -66,7 +84,7 @@ export default function MatchesPage() {
 
   const handleReviewSubmit = async (e) => {
     e.preventDefault();
-    if (!reviewModalItem) return;
+    if (!reviewModalItem || reviewRating < 1) return;
     try {
       await api.reviewConnection(reviewModalItem.id, reviewRating, reviewComment.trim());
       setReviewModalItem(null);
@@ -86,7 +104,7 @@ export default function MatchesPage() {
           Meus Matches & Conexões
         </h1>
         <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-base)' }}>
-          Acompanhe suas afinidades calculadas pela inteligência artificial e gerencie suas amizades no Conecta+.
+          Encontre pessoas com habilidades, interesses e necessidades que combinam com os seus.
         </p>
       </div>
 
@@ -138,7 +156,7 @@ export default function MatchesPage() {
           }}
         >
           <Sparkles size={18} />
-          <span>Sugestões da IA ({recommendations.length})</span>
+          <span>Afinidades ({recommendations.length})</span>
         </button>
 
         <button
@@ -201,16 +219,19 @@ export default function MatchesPage() {
 
       {/* Conteúdo da Aba 1: Recomendações de IA */}
       {activeTab === 'recommendations' && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '20px' }}>
+          {isLoading && <p role="status">Carregando recomendações...</p>}
+          {!isLoading && recommendationError && <p role="alert">{recommendationError} Você pode usar Explorar pessoas.</p>}
+          {!isLoading && !recommendationError && recommendations.length === 0 && <p>Nenhuma recomendação disponível. Complete seus saberes, interesses e necessidades ou explore pessoas cadastradas.</p>}
           {recommendations.map((user) => (
             <Card key={user.id} style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', padding: '24px' }}>
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-                  <img
+                  {user.avatar ? <img
                     src={user.avatar}
                     alt=""
                     style={{ width: '68px', height: '68px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--color-border)' }}
-                  />
+                  /> : <span className="avatar-placeholder" aria-hidden="true">{(user.name || 'P')[0]}</span>}
                   <div
                     style={{
                       backgroundColor: 'var(--color-secondary-light)',
@@ -225,7 +246,7 @@ export default function MatchesPage() {
                     }}
                   >
                     <Sparkles size={14} />
-                    <span>{user.compatibility}% Match</span>
+                    <span>{Number.isFinite(user.score) ? `Afinidade: ${Math.round(user.score * 100)}/100` : 'Índice indisponível'}</span>
                   </div>
                 </div>
 
@@ -247,7 +268,7 @@ export default function MatchesPage() {
                     lineHeight: 1.4
                   }}
                 >
-                  <strong>Por que vocês combinam:</strong> {user.compatibilityReason}
+                  <strong>Atributos informados:</strong> {user.compatibilityReason}
                 </div>
               </div>
 
@@ -257,7 +278,7 @@ export default function MatchesPage() {
                   fullWidth
                   onClick={() => setMatchModalUser(user)}
                 >
-                  Ver Match Completo
+                  Ver perfil recomendado
                 </Button>
               </div>
             </Card>
@@ -298,7 +319,7 @@ export default function MatchesPage() {
                       variant="outline"
                       size="small"
                       icon={Star}
-                      onClick={() => setReviewModalItem(item)}
+                      onClick={() => { setReviewRating(0); setReviewComment(''); setReviewModalItem(item); }}
                     >
                       Avaliar
                     </Button>
@@ -385,8 +406,7 @@ export default function MatchesPage() {
                 <Card key={item.id} style={{ padding: '20px 24px' }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '16px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                      <img
-                        src={item.otherUserAvatar || 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250'}
+                      <Avatar name={item.otherUserName || item.title} src={item.otherUserAvatar}
                         alt=""
                         style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover' }}
                       />
@@ -424,7 +444,7 @@ export default function MatchesPage() {
         </div>
       )}
 
-      {/* Modal 'É um Match!' (Idêntico ao mock da tela 4/5) */}
+      {/* Perfil recomendado: decisão de conexão permanece com o usuário. */}
       {matchModalUser && (
         <div
           role="dialog"
@@ -443,6 +463,8 @@ export default function MatchesPage() {
           <Card
             style={{
               maxWidth: '460px',
+              maxHeight: '85vh',
+              overflowY: 'auto',
               width: '100%',
               padding: '36px 28px',
               textAlign: 'center',
@@ -467,25 +489,19 @@ export default function MatchesPage() {
             </div>
 
             <h2 style={{ fontSize: 'var(--font-size-3xl)', color: 'var(--color-secondary)', marginBottom: '8px' }}>
-              É um match!
+              Conheça esta pessoa
             </h2>
             <p style={{ fontSize: 'var(--font-size-base)', color: 'var(--color-text-muted)', marginBottom: '24px' }}>
-              A IA do Conecta+ identificou afinidades incríveis entre vocês!
+              Confira os conhecimentos e interesses em comum e decida se deseja conectar.
             </p>
 
-            {/* Imagens das duas pessoas conectadas */}
+            {/* Apenas imagem real informada no perfil; sem pessoa fictícia. */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '12px', marginBottom: '24px' }}>
-              <img
-                src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250"
-                alt="Seu perfil"
-                style={{ width: '80px', height: '80px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--color-primary)' }}
-              />
-              <span style={{ fontSize: '1.5rem', fontWeight: 800, color: 'var(--color-primary)' }}>&</span>
-              <img
+              {matchModalUser.avatar ? <img
                 src={matchModalUser.avatar}
                 alt={matchModalUser.name}
                 style={{ width: '80px', height: '80px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--color-secondary)' }}
-              />
+              /> : <span className="avatar-placeholder" aria-hidden="true">{(matchModalUser.name || 'P')[0]}</span>}
             </div>
 
             <h3 style={{ fontSize: 'var(--font-size-xl)', marginBottom: '8px' }}>
@@ -494,18 +510,21 @@ export default function MatchesPage() {
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-body)', marginBottom: '20px' }}>
               {matchModalUser.compatibilityReason}
             </p>
+            <p>{matchModalUser.bio}</p>
+            <p>Oferece: {(matchModalUser.skills || []).join(', ') || 'Não informado'}</p>
+            <p>Deseja aprender: {(matchModalUser.needs || []).join(', ') || 'Não informado'}</p>
+            <p>Experiências: {(matchModalUser.experiences || []).join(', ') || 'Não informado'}</p>
+            <p>Interesses: {(matchModalUser.interests || []).join(', ') || 'Não informado'}</p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <Button
                 variant="primary"
                 fullWidth
                 size="large"
-                onClick={() => {
-                  setMatchModalUser(null);
-                  navigate('/app/mensagens');
-                }}
+                disabled={sendingConnection}
+                onClick={requestConnection}
               >
-                Iniciar Conversa Agora
+                {sendingConnection ? 'Enviando...' : 'Solicitar conexão'}
               </Button>
               <Button
                 variant="ghost"
@@ -539,7 +558,7 @@ export default function MatchesPage() {
               Avaliar Conexão
             </h2>
             <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-muted)', textAlign: 'center', marginBottom: '20px' }}>
-              Como foi a experiência de troca com {reviewModalItem.user?.name || 'este parceiro'}?
+              Quanto a troca ajudou você com {reviewModalItem.user?.name || 'este parceiro'}? Escolha de 1 (pouco útil) a 5 (muito útil).
             </p>
 
             <form onSubmit={handleReviewSubmit}>
@@ -568,7 +587,7 @@ export default function MatchesPage() {
                   Comentário (opcional)
                 </label>
                 <textarea
-                  id="review-comment"
+                  id="review-comment" maxLength={500}
                   rows="3"
                   value={reviewComment}
                   onChange={(e) => setReviewComment(e.target.value)}
@@ -581,7 +600,7 @@ export default function MatchesPage() {
                 <Button variant="ghost" fullWidth type="button" onClick={() => setReviewModalItem(null)}>
                   Cancelar
                 </Button>
-                <Button variant="primary" fullWidth type="submit">
+                <Button variant="primary" fullWidth type="submit" disabled={reviewRating < 1}>
                   Enviar Avaliação
                 </Button>
               </div>
@@ -592,4 +611,3 @@ export default function MatchesPage() {
     </div>
   );
 }
-

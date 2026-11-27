@@ -38,7 +38,9 @@ class _ProfileTabState extends State<ProfileTab> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _cityController;
+  late final TextEditingController _neighborhoodController;
   late final TextEditingController _bioController;
+  late final TextEditingController _experienceController;
   final _newSkillController = TextEditingController();
   final _newNeedController = TextEditingController();
 
@@ -56,6 +58,8 @@ class _ProfileTabState extends State<ProfileTab> {
     _nameController = TextEditingController(text: widget.profile['fullName']?.toString() ?? widget.profile['name']?.toString() ?? '');
     _emailController = TextEditingController(text: widget.profile['email']?.toString() ?? '');
     _cityController = TextEditingController(text: widget.profile['city']?.toString() ?? 'Aracaju');
+    _neighborhoodController = TextEditingController(text: widget.profile['neighborhood']?.toString() ?? '');
+    _experienceController = TextEditingController(text: _extractList(widget.profile['experiences']).join('\n'));
     _bioController = TextEditingController(text: widget.profile['bio']?.toString() ?? '');
 
     _skills = {..._extractList(widget.profile['skillsOffered'] ?? widget.profile['skills'])};
@@ -69,7 +73,9 @@ class _ProfileTabState extends State<ProfileTab> {
     _nameController.dispose();
     _emailController.dispose();
     _cityController.dispose();
+    _neighborhoodController.dispose();
     _bioController.dispose();
+    _experienceController.dispose();
     _newSkillController.dispose();
     _newNeedController.dispose();
     super.dispose();
@@ -94,12 +100,14 @@ class _ProfileTabState extends State<ProfileTab> {
         'fullName': _nameController.text.trim(),
         'birthDate': widget.profile['birthDate'],
         'city': _cityController.text.trim(),
+        'neighborhood': _neighborhoodController.text.trim(),
         'state': widget.profile['state'] ?? 'SE',
         'bio': _bioController.text.trim(),
         'connectionGoal': _connectionGoal,
         'skillsOffered': _skills.toList(),
         'needs': _needs.toList(),
         'interests': _interests.toList(),
+        'experiences': _experienceController.text.split('\n').map((x)=>x.trim()).where((x)=>x.isNotEmpty).take(30).map((x)=>x.length>160?x.substring(0,160):x).toList(),
       });
       widget.onProfileChanged(updated);
       setState(() => _feedback = 'Perfil salvo com sucesso!');
@@ -137,33 +145,33 @@ class _ProfileTabState extends State<ProfileTab> {
     final name = _nameController.text;
 
     return ListView(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
       children: [
         // Profile Avatar & Header
         Center(
           child: CircleAvatar(
             radius: 46,
-            backgroundColor: MobileColors.mint,
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
             child: Text(
               name.isNotEmpty ? name[0].toUpperCase() : '?',
-              style: const TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+              style: TextStyle(fontSize: 36, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
             ),
           ),
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Center(
           child: Text(
             name.isNotEmpty ? name : 'Seu Perfil',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: MobileColors.ink),
+            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
           ),
         ),
         Center(
           child: Text(
             '${_cityController.text} - ${widget.profile['state'] ?? 'SE'}',
-            style: const TextStyle(color: MobileColors.muted, fontSize: 14),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14),
           ),
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 20),
 
         // Settings Shortcut Button
         OutlinedButton.icon(
@@ -180,53 +188,57 @@ class _ProfileTabState extends State<ProfileTab> {
               ),
             );
           },
-          icon: const Icon(Icons.settings_outlined, color: MobileColors.teal),
-          label: const Text('Configurações & Acessibilidade'),
+          icon: Icon(Icons.settings_outlined, color: Theme.of(context).colorScheme.primary),
+          label: Text('Configurações & Acessibilidade'),
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(48),
-            side: const BorderSide(color: MobileColors.line),
+            minimumSize: Size.fromHeight(48),
+            side: BorderSide(color: Theme.of(context).colorScheme.outline),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // Personal Information Section
-        const Text('Dados Pessoais', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 12),
-        const Text('Nome Completo', style: TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
+        Text('Dados Pessoais', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 12),
+        Text('Nome Completo', style: TextStyle(fontWeight: FontWeight.w700)),
+        SizedBox(height: 6),
         TextField(
           controller: _nameController,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Seu nome completo'),
+          decoration: InputDecoration(hintText: 'Seu nome completo'),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
 
-        const Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
+        Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
+        SizedBox(height: 6),
         TextField(
           controller: _emailController,
           readOnly: true,
-          decoration: const InputDecoration(
-            prefixIcon: Icon(Icons.email_outlined, color: MobileColors.muted),
+          decoration: InputDecoration(
+            prefixIcon: Icon(Icons.email_outlined, color: Theme.of(context).colorScheme.onSurfaceVariant),
           ),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
 
-        const Text('Cidade em Sergipe', style: TextStyle(fontWeight: FontWeight.w700)),
-        const SizedBox(height: 6),
+        Text('Bairro ou povoado', style: TextStyle(fontWeight: FontWeight.w700)),
+        SizedBox(height: 6),
+        TextField(controller: _neighborhoodController, maxLength: 100, decoration: InputDecoration(hintText: 'Seu bairro ou povoado')),
+        SizedBox(height: 14),
+        Text('Cidade em Sergipe', style: TextStyle(fontWeight: FontWeight.w700)),
+        SizedBox(height: 6),
         TextField(
           controller: _cityController,
           textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Ex.: Aracaju, Lagarto, Itabaiana...'),
+          decoration: InputDecoration(hintText: 'Ex.: Aracaju, Lagarto, Itabaiana...'),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // Connection Goal
-        const Text('Objetivo na Comunidade', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 10),
+        Text('Objetivo na Comunidade', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 10),
         SegmentedButton<String>(
-          segments: const [
+          segments: [
             ButtonSegment(value: 'LEARN', label: Text('Aprender')),
             ButtonSegment(value: 'TEACH', label: Text('Ensinar')),
             ButtonSegment(value: 'BOTH', label: Text('Trocar Saberes')),
@@ -234,83 +246,83 @@ class _ProfileTabState extends State<ProfileTab> {
           selected: {_connectionGoal},
           onSelectionChanged: (val) => setState(() => _connectionGoal = val.first),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // Skills Offered
-        const Text('O que você sabe e pode ensinar?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 6),
-        const Text('Habilidades, ofícios ou experiências que você gosta de compartilhar:', style: TextStyle(color: MobileColors.muted, fontSize: 13)),
-        const SizedBox(height: 10),
+        Text('O que você sabe e pode ensinar?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 6),
+        Text('Habilidades, ofícios ou experiências que você gosta de compartilhar:', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
+        SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: _newSkillController,
-                decoration: const InputDecoration(hintText: 'Ex: conserto de celular, crochê...'),
+                decoration: InputDecoration(hintText: 'Ex: conserto de celular, crochê...'),
                 onSubmitted: (_) => _addSkill(),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             IconButton.filled(
               onPressed: _addSkill,
               style: IconButton.styleFrom(backgroundColor: MobileColors.teal),
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              icon: Icon(Icons.add_rounded, color: Colors.white),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: _skills.map((s) => Chip(
             label: Text(s),
-            backgroundColor: MobileColors.mint,
-            deleteIcon: const Icon(Icons.close_rounded, size: 16),
+            backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+            deleteIcon: Icon(Icons.close_rounded, size: 16),
             onDeleted: () => setState(() => _skills.remove(s)),
             side: BorderSide.none,
           )).toList(),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // Needs / What to learn
-        const Text('O que você quer aprender ou precisa?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 6),
-        const Text('Conhecimentos que você gostaria que alguém lhe ensinasse:', style: TextStyle(color: MobileColors.muted, fontSize: 13)),
-        const SizedBox(height: 10),
+        Text('O que você quer aprender ou precisa?', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 6),
+        Text('Conhecimentos que você gostaria que alguém lhe ensinasse:', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
+        SizedBox(height: 10),
         Row(
           children: [
             Expanded(
               child: TextField(
                 controller: _newNeedController,
-                decoration: const InputDecoration(hintText: 'Ex: usar aplicativo do banco, culinária...'),
+                decoration: InputDecoration(hintText: 'Ex: usar aplicativo do banco, culinária...'),
                 onSubmitted: (_) => _addNeed(),
               ),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8),
             IconButton.filled(
               onPressed: _addNeed,
               style: IconButton.styleFrom(backgroundColor: MobileColors.orange),
-              icon: const Icon(Icons.add_rounded, color: Colors.white),
+              icon: Icon(Icons.add_rounded, color: Colors.white),
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        SizedBox(height: 10),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: _needs.map((n) => Chip(
             label: Text(n),
             backgroundColor: MobileColors.orange.withAlpha(25),
-            deleteIcon: const Icon(Icons.close_rounded, size: 16),
+            deleteIcon: Icon(Icons.close_rounded, size: 16),
             onDeleted: () => setState(() => _needs.remove(n)),
             side: BorderSide.none,
           )).toList(),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
         // Interests Topics
-        const Text('Áreas de Interesse Geral', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 10),
+        Text('Áreas de Interesse Geral', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 10),
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -337,56 +349,59 @@ class _ProfileTabState extends State<ProfileTab> {
             );
           }).toList(),
         ),
-        const SizedBox(height: 24),
+        SizedBox(height: 24),
 
+        Text('Experiências para compartilhar (uma por linha)'),
+        TextField(controller: _experienceController, maxLines: 3, maxLength: 4800, decoration: InputDecoration(hintText: 'Conhecimentos práticos, sem contatos ou dados sensíveis')),
+        SizedBox(height: 16),
         // Bio
-        const Text('Sobre Você (Apresentação)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink)),
-        const SizedBox(height: 8),
+        Text('Sobre Você (Apresentação)', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+        SizedBox(height: 8),
         TextField(
           controller: _bioController,
           maxLines: 3,
           maxLength: 500,
-          decoration: const InputDecoration(hintText: 'Conte um pouco sobre sua trajetória e o que você gosta...'),
+          decoration: InputDecoration(hintText: 'Conte um pouco sobre sua trajetória e o que você gosta...'),
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12),
 
         if (_feedback != null) ...[
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: MobileColors.mint,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Text(
               _feedback!,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: MobileColors.deepTeal, fontWeight: FontWeight.w700),
+              style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700),
             ),
           ),
-          const SizedBox(height: 14),
+          SizedBox(height: 14),
         ],
 
         // Save Button
         ElevatedButton(
           onPressed: _busy ? null : _save,
           child: _busy
-              ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-              : const Text('Salvar Alterações'),
+              ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+              : Text('Salvar Alterações'),
         ),
-        const SizedBox(height: 14),
+        SizedBox(height: 14),
 
         // Sign Out Button
         OutlinedButton.icon(
           onPressed: widget.onSignOut,
-          icon: const Icon(Icons.logout_rounded, color: MobileColors.danger),
-          label: const Text('Sair da Conta', style: TextStyle(color: MobileColors.danger)),
+          icon: Icon(Icons.logout_rounded, color: Theme.of(context).colorScheme.error),
+          label: Text('Sair da Conta', style: TextStyle(color: Theme.of(context).colorScheme.error)),
           style: OutlinedButton.styleFrom(
-            minimumSize: const Size.fromHeight(50),
-            side: const BorderSide(color: MobileColors.danger),
+            minimumSize: Size.fromHeight(50),
+            side: BorderSide(color: Theme.of(context).colorScheme.error),
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
           ),
         ),
-        const SizedBox(height: 32),
+        SizedBox(height: 32),
       ],
     );
   }

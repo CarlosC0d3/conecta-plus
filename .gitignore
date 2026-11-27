@@ -4,7 +4,7 @@ build/
 !gradle/wrapper/gradle-wrapper.jar
 *.class
 *.log
-data/
+/backend/data/
 
 # Node / React
 node_modules/
@@ -31,3 +31,25 @@ dist-ssr/
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Local ML environment and private data (synthetic dataset/artifacts are versioned)
+/ml/.venv/
+__pycache__/
+.pytest_cache/
+/ml/data/private/
+/tmp/
+/web/test-results/
+/web/playwright-report/
+
+# Private Android distribution material
+/mobile/conecta_mobile/android/key.properties
+*.jks
+*.keystore
+
+# Local secrets and generated reports
+/.env
+/backend/bin/
+/ml/.venv-real/
+
+/output/
+/web/.env

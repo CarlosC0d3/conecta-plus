@@ -45,6 +45,14 @@ public class ConnectionRequest {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name="requester_snapshot", length=16000)
+    private String requesterSnapshot;
+    @Column(name="recipient_snapshot", length=16000)
+    private String recipientSnapshot;
+    @Column(name="snapshot_at")
+    private Instant snapshotAt;
+    public void setLearningSnapshot(String a,String b) { requesterSnapshot=a; recipientSnapshot=b; snapshotAt=a==null?null:Instant.now(); }
+
     protected ConnectionRequest() {
     }
 
@@ -64,6 +72,10 @@ public class ConnectionRequest {
         updatedAt = createdAt;
     }
 
+    public void reopen(UserAccount requester, UserAccount recipient, String message) {
+        this.requester=requester;this.recipient=recipient;
+        this.message=message==null?"":message.trim();setStatus(ConnectionStatus.PENDING);
+    }
     public void setStatus(ConnectionStatus status) {
         this.status = status;
         this.updatedAt = Instant.now();

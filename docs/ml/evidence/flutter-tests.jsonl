@@ -1,0 +1,31 @@
+{"protocolVersion":"0.1.1","runnerVersion":null,"pid":27760,"type":"start","time":0}
+{"suite":{"id":0,"platform":"vm","path":"C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_live_api_test.dart"},"type":"suite","time":1}
+{"test":{"id":1,"name":"loading C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_live_api_test.dart","suiteID":0,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":3}
+{"suite":{"id":2,"platform":"vm","path":"C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_recommendations_test.dart"},"type":"suite","time":11}
+{"test":{"id":3,"name":"loading C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_recommendations_test.dart","suiteID":2,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":11}
+{"suite":{"id":4,"platform":"vm","path":"C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/widget_test.dart"},"type":"suite","time":13}
+{"test":{"id":5,"name":"loading C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/widget_test.dart","suiteID":4,"groupIDs":[],"metadata":{"skip":false,"skipReason":null},"line":null,"column":null,"url":null},"type":"testStart","time":13}
+{"count":3,"time":14,"type":"allSuites"}
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+
+[{"event":"test.startedProcess","params":{"vmServiceUri":null}}]
+{"testID":1,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":6973}
+{"group":{"id":6,"suiteID":0,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":1,"line":null,"column":null,"url":null},"type":"group","time":6985}
+{"test":{"id":7,"name":"Flutter ApiClient consumes the actual isolated Spring/ML API","suiteID":0,"groupIDs":[6],"metadata":{"skip":false,"skipReason":null},"line":14,"column":2,"url":"file:///C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_live_api_test.dart"},"type":"testStart","time":6990}
+{"testID":3,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":7410}
+{"group":{"id":8,"suiteID":2,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":2,"line":null,"column":null,"url":null},"type":"group","time":7411}
+{"test":{"id":9,"name":"local ML metadata and non-probability index rendered","suiteID":2,"groupIDs":[8],"metadata":{"skip":false,"skipReason":null},"line":174,"column":5,"url":"package:flutter_test/src/widget_tester.dart","root_line":15,"root_column":3,"root_url":"file:///C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_recommendations_test.dart"},"type":"testStart","time":7412}
+{"testID":7,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":7571}
+{"testID":5,"result":"success","skipped":false,"hidden":true,"type":"testDone","time":8128}
+{"group":{"id":10,"suiteID":4,"parentID":null,"name":"","metadata":{"skip":false,"skipReason":null},"testCount":2,"line":null,"column":null,"url":null},"type":"group","time":8128}
+{"test":{"id":11,"name":"welcome opens signup and login","suiteID":4,"groupIDs":[10],"metadata":{"skip":false,"skipReason":null},"line":174,"column":5,"url":"package:flutter_test/src/widget_tester.dart","root_line":11,"root_column":3,"root_url":"file:///C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/widget_test.dart"},"type":"testStart","time":8129}
+{"testID":9,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":10220}
+{"test":{"id":12,"name":"model failure is an error, not empty successful recommendations","suiteID":2,"groupIDs":[8],"metadata":{"skip":false,"skipReason":null},"line":174,"column":5,"url":"package:flutter_test/src/widget_tester.dart","root_line":31,"root_column":3,"root_url":"file:///C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/ml_recommendations_test.dart"},"type":"testStart","time":10221}
+{"testID":12,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":10327}
+{"testID":11,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":11103}
+{"test":{"id":13,"name":"registration saves profile and loads AI match suggestions","suiteID":4,"groupIDs":[10],"metadata":{"skip":false,"skipReason":null},"line":174,"column":5,"url":"package:flutter_test/src/widget_tester.dart","root_line":32,"root_column":3,"root_url":"file:///C:/Users/cc005/conecta-plus/mobile/conecta_mobile/test/widget_test.dart"},"type":"testStart","time":11104}
+{"testID":13,"result":"success","skipped":false,"hidden":false,"type":"testDone","time":13845}
+{"success":true,"type":"done","time":13891}

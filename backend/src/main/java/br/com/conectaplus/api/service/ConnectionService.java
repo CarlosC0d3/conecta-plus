@@ -31,13 +31,16 @@ public class ConnectionService {
     private final NotificationRepository notifications;
     private final MessageRepository messages;
     private final UserBlockRepository blocks;
+    private final br.com.conectaplus.api.repository.UserSettingsRepository preferences;
+    private final com.fasterxml.jackson.databind.ObjectMapper json;
 
     public ConnectionService(
             ConnectionRequestRepository connections,
             UserAccountRepository users,
             NotificationRepository notifications,
             MessageRepository messages,
-            UserBlockRepository blocks) {
+            UserBlockRepository blocks, br.com.conectaplus.api.repository.UserSettingsRepository preferences, com.fasterxml.jackson.databind.ObjectMapper json) {
+        this.preferences=preferences; this.json=json;
         this.connections = connections;
         this.users = users;
         this.notifications = notifications;
@@ -83,7 +86,7 @@ public class ConnectionService {
             String otherName = other.getProfile() != null ? other.getProfile().getFullName() : "Membro Conecta+";
             String otherAvatar = (other.getProfile() != null && other.getProfile().getAvatarUrl() != null && !other.getProfile().getAvatarUrl().isBlank())
                     ? other.getProfile().getAvatarUrl()
-                    : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250";
+                    : "";
 
             if (conn.getStatus() == ConnectionStatus.ACCEPTED) {
                 items.add(new InteractionItemView(
@@ -114,6 +117,7 @@ public class ConnectionService {
 
     @Transactional
     public ConnectionView request(UUID requesterId, UUID recipientId, String message) {
+        if (recipientId == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Escolha um perfil.");
         if (requesterId.equals(recipientId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Não é possível solicitar conexão com o próprio perfil.");
         }
@@ -122,20 +126,31 @@ public class ConnectionService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Não é possível interagir com este usuário.");
         }
 
+        UUID first=requesterId.compareTo(recipientId)<0?requesterId:recipientId;
+        UUID second=first.equals(requesterId)?recipientId:requesterId;
+        users.lockById(first).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        users.lockById(second).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
         UserAccount requester = findUser(requesterId);
         UserAccount recipient = findUser(recipientId);
         var existing = connections.findByRequesterIdAndRecipientId(requesterId, recipientId)
                 .or(() -> connections.findByRecipientIdAndRequesterId(requesterId, recipientId));
         if (existing.isPresent()) {
             ConnectionRequest prior = existing.get();
-            if (prior.getStatus() != ConnectionStatus.REJECTED) {
+            if (prior.getStatus() == ConnectionStatus.PENDING || prior.getStatus() == ConnectionStatus.ACCEPTED) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Já existe uma solicitação ou conexão entre estes perfis.");
             }
-            connections.delete(prior);
-            connections.flush();
+
         }
 
-        ConnectionRequest connection = connections.save(new ConnectionRequest(requester, recipient, message));
+        ConnectionRequest connection;
+        if(existing.isPresent()) {
+            connection=existing.get();
+            connection.reopen(requester,recipient,message);
+        } else connection=connections.save(new ConnectionRequest(requester,recipient,message));
+        connection.setLearningSnapshot(null,null);
+        if (consented(requesterId) && consented(recipientId)) {
+            connection.setLearningSnapshot(snapshot(requester.getProfile()),snapshot(recipient.getProfile()));
+        }
         notifications.save(new Notification(
                 recipient,
                 "CONNECTION_REQUEST",
@@ -164,6 +179,17 @@ public class ConnectionService {
         return toView(connection, recipientId);
     }
 
+    @Transactional
+    public void end(UUID connectionId,UUID actor) {
+        var connection=connections.findById(connectionId).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND));
+        boolean sender=connection.getRequester().getId().equals(actor);
+        boolean recipient=connection.getRecipient().getId().equals(actor);
+        if(!sender && !recipient)throw new ResponseStatusException(HttpStatus.FORBIDDEN);
+        if(connection.getStatus()==ConnectionStatus.PENDING && sender)connection.setStatus(ConnectionStatus.CANCELLED);
+        else if(connection.getStatus()==ConnectionStatus.ACCEPTED)connection.setStatus(ConnectionStatus.DISCONNECTED);
+        else throw new ResponseStatusException(HttpStatus.CONFLICT,"Esta conexão não pode ser encerrada nesta situação.");
+    }
+
     public ConnectionRequest requireAccepted(UUID connectionId, UUID userId) {
         ConnectionRequest connection = connections.findById(connectionId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Conexão não encontrada."));
@@ -172,6 +198,7 @@ public class ConnectionService {
         if (!participant) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Você não participa desta conexão.");
         }
+        if (isBlocked(userId, connection)) throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Interação indisponível.");
         if (connection.getStatus() != ConnectionStatus.ACCEPTED) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "O chat fica disponível depois que a solicitação for aceita.");
         }
@@ -184,6 +211,15 @@ public class ConnectionService {
                 || blocks.existsByBlockerIdAndBlockedId(otherId, userId);
     }
 
+    private boolean consented(UUID id) {
+        return preferences.findByUserId(id).map(br.com.conectaplus.api.domain.UserSettings::isLearningConsent).orElse(false);
+    }
+    private String snapshot(Profile p) {
+        try { return json.writeValueAsString(java.util.Map.of(
+            "skillsOffered",p.getSkillsOffered(),"needs",p.getNeeds(),"interests",p.getInterests(),
+            "experiences",p.getExperiences(),"connectionGoal",p.getConnectionGoal())); }
+        catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new IllegalStateException("Não foi possível registrar as preferências autorizadas.",e); }
+    }
     private UserAccount findUser(UUID userId) {
         return users.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Perfil não encontrado."));
@@ -199,7 +235,7 @@ public class ConnectionService {
                 : 55;
         String avatar = (otherProfile.getAvatarUrl() != null && !otherProfile.getAvatarUrl().isBlank())
                 ? otherProfile.getAvatarUrl()
-                : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250";
+                : "";
 
         Optional<Message> lastMsg = messages.findTopByConnectionIdOrderByCreatedAtDesc(connection.getId());
         String lastMsgContent = lastMsg.map(Message::getContent).orElse("");

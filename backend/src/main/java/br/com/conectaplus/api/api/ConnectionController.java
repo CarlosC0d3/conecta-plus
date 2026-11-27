@@ -57,4 +57,7 @@ public class ConnectionController {
             @Valid @RequestBody ConnectionStatusBody request) {
         return connectionService.respond(connectionId, userId, request.status());
     }
+    @org.springframework.web.bind.annotation.DeleteMapping("/{connectionId}")
+    @org.springframework.web.bind.annotation.ResponseStatus(org.springframework.http.HttpStatus.NO_CONTENT)
+    public void end(@AuthenticationPrincipal UUID userId,@PathVariable UUID connectionId){connectionService.end(connectionId,userId);}
 }

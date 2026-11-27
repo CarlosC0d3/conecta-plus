@@ -12,6 +12,7 @@ export default function Button({
   icon: Icon,
   iconPosition = 'left',
   ariaLabel,
+  style,
   ...rest
 }) {
   const getStyles = () => {
@@ -31,7 +32,7 @@ export default function Button({
       color = 'var(--color-text-body)';
     } else if (variant === 'danger') {
       bg = 'var(--color-danger)';
-      color = '#FFFFFF';
+      color = 'var(--color-danger-contrast, #FFFFFF)';
     }
 
     let padding = '10px 20px';
@@ -41,7 +42,7 @@ export default function Button({
     if (size === 'small') {
       padding = '6px 14px';
       fontSize = 'var(--font-size-sm)';
-      minHeight = '40px';
+      minHeight = '48px';
     } else if (size === 'large') {
       padding = '14px 28px';
       fontSize = 'var(--font-size-lg)';
@@ -75,7 +76,7 @@ export default function Button({
       onClick={onClick}
       disabled={disabled || isLoading}
       aria-label={ariaLabel}
-      style={getStyles()}
+      style={{ ...getStyles(), ...style }}
       {...rest}
     >
       {isLoading ? (
@@ -103,4 +104,3 @@ export default function Button({
     </button>
   );
 }
-

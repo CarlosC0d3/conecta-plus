@@ -1,22 +1,24 @@
 /* ==========================================================================
-   CONECTA+ (NEXO) — DESIGN TOKENS & ACESSIBILIDADE 50+
+   CONECTA+ — DESIGN TOKENS & ACESSIBILIDADE 50+
    Paleta extraída do protótipo oficial: Laranja Terracota & Verde Petróleo
-   WCAG 2.2 AA Compliant
+   Contraste e navegação devem ser validados em cada tela
    ========================================================================== */
 
 :root {
+  --color-orange: #F47735;
+  --color-orange-ink: #19332F;
   /* Cores da Identidade Visual Conecta+ */
-  --color-primary: #E85D3F;        /* Laranja Quente / Acolhedor */
-  --color-primary-hover: #D0482B;
-  --color-primary-light: #FDEEEB;
+  --color-primary: #00564F;        /* Laranja Quente / Acolhedor */
+  --color-primary-hover: #004537;
+  --color-primary-light: #E7F0EB;
   --color-primary-contrast: #FFFFFF;
 
-  --color-secondary: #0F4C47;      /* Verde Petróleo Escuro / Confiança */
+  --color-secondary: #00564F;      /* Verde Petróleo Escuro / Confiança */
   --color-secondary-hover: #0A3733;
   --color-secondary-light: #E7F0EF;
   --color-secondary-contrast: #FFFFFF;
 
-  --color-accent-ensina: #0F4C47;  /* Tag "Ensina" */
+  --color-accent-ensina: #00564F;  /* Tag "Ensina" */
   --color-accent-precisa: #E85D3F; /* Tag "Precisa" */
   --color-accent-oferece: #1B6B63; /* Tag "Oferece" */
 
@@ -27,9 +29,9 @@
   --color-border: #E8E2D8;
   --color-border-hover: #C5BCB0;
 
-  --color-text-title: #142322;     /* Contraste > 10:1 */
-  --color-text-body: #2B3A39;      /* Contraste > 7:1 */
-  --color-text-muted: #5B6E6C;     /* Contraste > 4.5:1 */
+  --color-text-title: #19332F;     /* Contraste > 10:1 */
+  --color-text-body: #19332F;      /* Contraste > 7:1 */
+  --color-text-muted: #51645E;     /* Contraste > 4.5:1 */
   --color-text-light: #7A8E8C;
 
   /* Estados Funcionais */
@@ -57,8 +59,8 @@
 
   /* Espaçamentos e Geometria */
   --radius-sm: 8px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
   --radius-full: 9999px;
 
   /* Sombras Suaves */
@@ -76,7 +78,7 @@
   --transition-normal: 250ms ease-in-out;
 }
 
-/* Modo Alto Contraste (Acessibilidade WCAG AAA) */
+/* Paleta de alto contraste; validar cada componente. */
 [data-contrast="high"] {
   --color-bg-app: #000000;
   --color-bg-surface: #121212;
@@ -101,4 +103,3 @@
 
   --focus-outline: 4px solid #FFFF00;
 }
-

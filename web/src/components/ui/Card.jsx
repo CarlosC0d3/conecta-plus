@@ -29,11 +29,10 @@ export default function Card({
         padding,
         ...style
       }}
-      className={className}
+      className={`surface-card ${className}`}
       {...rest}
     >
       {children}
     </Component>
   );
 }
-

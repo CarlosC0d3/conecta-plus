@@ -17,13 +17,15 @@ void main() {
     await tester.pumpWidget(ConectaMobileApp(apiClient: api));
     await tester.pumpAndSettle();
 
-    expect(find.text('Eu sei. Eu preciso.\nA IA encontra. Nós nos conectamos.'), findsOneWidget);
+    expect(find.text('Novas conexões. Novas possibilidades.'), findsOneWidget);
+    await tester.ensureVisible(find.text('Criar minha conta'));
     await tester.tap(find.text('Criar minha conta'));
     await tester.pumpAndSettle();
     expect(find.text('Criar conta'), findsOneWidget);
 
     await tester.pageBack();
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Já tenho uma conta'));
     await tester.tap(find.text('Já tenho uma conta'));
     await tester.pumpAndSettle();
     expect(find.text('Entrar').last, findsOneWidget);
@@ -82,6 +84,7 @@ void main() {
 
     await tester.pumpWidget(ConectaMobileApp(apiClient: api));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Criar minha conta'));
     await tester.tap(find.text('Criar minha conta'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Maria Silva');

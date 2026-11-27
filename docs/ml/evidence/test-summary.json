@@ -1,0 +1,104 @@
+{
+  "backend": [
+    {
+      "name": "br.com.conectaplus.api.security.JwtServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "br.com.conectaplus.api.service.AuthServiceTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "br.com.conectaplus.api.service.LocalMlMatchingProviderTest",
+      "tests": "4",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "br.com.conectaplus.api.service.MatchingServiceTest",
+      "tests": "3",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "br.com.conectaplus.api.service.ModerationServiceTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    },
+    {
+      "name": "br.com.conectaplus.api.service.PasswordRecoveryTest",
+      "tests": "2",
+      "failures": "0",
+      "errors": "0",
+      "skipped": "0"
+    }
+  ],
+  "python": [
+    {
+      "name": "pytest",
+      "errors": "0",
+      "failures": "0",
+      "skipped": "0",
+      "tests": "12",
+      "time": "7.180",
+      "timestamp": "2026-11-21T19:38:31.162432-03:00",
+      "hostname": "DESKTOP-FU6D81G"
+    }
+  ],
+  "api": {
+    "executedAt": "2026-11-22T08:25:51.695Z",
+    "environment": "isolated local PostgreSQL on 55433; API 18085; ML 18090",
+    "checks": [
+      "First user has no candidates; no generated recommendation",
+      "Structured experience saved and read from PostgreSQL",
+      "Anonymous request denied",
+      "PostgreSQL candidates ranked by actual local model, correct metadata/order",
+      "Flutter and React routes share identical model and results",
+      "Hidden candidate excluded before inference",
+      "Candidate and requester recommendation opt-out respected",
+      "Reverse-direction block excluded",
+      "Pending connection excluded",
+      "Accepted connection excluded"
+    ],
+    "modelVersion": "synthetic-v1-2db02ffc1b15",
+    "trainingDataOrigin": "synthetic",
+    "validatedOnRealUsers": false
+  },
+  "react-browser": {
+    "startTime": "2026-11-22T08:33:02.245Z",
+    "duration": 12495.539,
+    "expected": 3,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "flutter-browser": {
+    "executedAt": "2026-11-22T08:32:07.448Z",
+    "passed": true,
+    "platform": "Flutter Web in Chromium (not native Android/iOS)",
+    "modelVersion": "synthetic-v1-2db02ffc1b15",
+    "checks": [
+      "Actual UI login",
+      "Actual API/model response",
+      "Synthetic-data notice visible",
+      "Profile detail and index visible",
+      "Actual connection request accepted by API"
+    ]
+  },
+  "model-unavailable": {
+    "executedAt": "2026-11-22T08:35:40.109Z",
+    "status": 503,
+    "passed": true,
+    "scenario": "Actual local ML process stopped; Spring API returns 503, no silent fallback"
+  }
+}

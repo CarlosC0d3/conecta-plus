@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../theme/mobile_theme.dart';
 
 class InitialAvatar extends StatelessWidget {
   const InitialAvatar({super.key, required this.name, required this.size, this.imageUrl});
@@ -17,14 +16,14 @@ class InitialAvatar extends StatelessWidget {
           width: size,
           height: size,
           fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _initialsWidget(),
+          errorBuilder: (_, _, _) => _initialsWidget(context),
         ),
       );
     }
-    return _initialsWidget();
+    return _initialsWidget(context);
   }
 
-  Widget _initialsWidget() {
+  Widget _initialsWidget(BuildContext context) {
     final initials = name.trim().split(RegExp(r'\s+'))
         .where((part) => part.isNotEmpty)
         .take(2)
@@ -33,11 +32,11 @@ class InitialAvatar extends StatelessWidget {
 
     return CircleAvatar(
       radius: size / 2,
-      backgroundColor: MobileColors.mint,
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Text(
         initials.isEmpty ? '?' : initials,
         style: TextStyle(
-          color: MobileColors.deepTeal,
+          color: Theme.of(context).colorScheme.onSurface,
           fontSize: size * 0.34,
           fontWeight: FontWeight.w800,
         ),
@@ -54,31 +53,31 @@ class ValueTags extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (values.isEmpty) return const SizedBox.shrink();
+    if (values.isEmpty) return SizedBox.shrink();
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: MobileColors.muted,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
-          const SizedBox(height: 5),
+          SizedBox(height: 5),
           Wrap(
             spacing: 6,
             runSpacing: 4,
             children: values
                 .map((value) => Chip(
-                      label: Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      label: Text(value, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
                       visualDensity: VisualDensity.compact,
-                      backgroundColor: MobileColors.mint,
+                      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                       side: BorderSide.none,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      padding: EdgeInsets.symmetric(horizontal: 4),
                     ))
                 .toList(),
           ),
@@ -95,13 +94,13 @@ class SectionTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
+        padding: EdgeInsets.only(bottom: 14),
         child: Text(
           text,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 21,
             fontWeight: FontWeight.w800,
-            color: MobileColors.ink,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       );
@@ -128,7 +127,7 @@ class BusyButton extends StatelessWidget {
             : null,
         onPressed: busy ? null : onPressed,
         child: busy
-            ? const SizedBox.square(
+            ? SizedBox.square(
                 dimension: 22,
                 child: CircularProgressIndicator(strokeWidth: 2.5, color: Colors.white),
               )
@@ -143,21 +142,21 @@ class ErrorText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.only(top: 12),
+        padding: EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: MobileColors.danger.withAlpha(25),
-          border: Border.all(color: MobileColors.danger.withAlpha(100)),
+          color: Theme.of(context).colorScheme.error.withAlpha(25),
+          border: Border.all(color: Theme.of(context).colorScheme.error.withAlpha(100)),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
-            const Icon(Icons.error_outline_rounded, color: MobileColors.danger, size: 20),
-            const SizedBox(width: 8),
+            Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error, size: 20),
+            SizedBox(width: 8),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600, fontSize: 13),
+                style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
           ],
@@ -172,21 +171,21 @@ class NoticeText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        margin: const EdgeInsets.only(top: 12),
-        padding: const EdgeInsets.all(12),
+        margin: EdgeInsets.only(top: 12),
+        padding: EdgeInsets.all(12),
         decoration: BoxDecoration(
-          color: MobileColors.mint,
-          border: Border.all(color: MobileColors.teal.withAlpha(100)),
+          color: Theme.of(context).colorScheme.surfaceContainerHighest,
+          border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(100)),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Row(
           children: [
-            const Icon(Icons.check_circle_outline_rounded, color: MobileColors.teal, size: 20),
-            const SizedBox(width: 8),
+            Icon(Icons.check_circle_outline_rounded, color: Theme.of(context).colorScheme.primary, size: 20),
+            SizedBox(width: 8),
             Expanded(
               child: Text(
                 message,
-                style: const TextStyle(color: MobileColors.deepTeal, fontWeight: FontWeight.w700, fontSize: 13),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurface, fontWeight: FontWeight.w700, fontSize: 13),
               ),
             ),
           ],
@@ -198,7 +197,7 @@ class LoadingList extends StatelessWidget {
   const LoadingList({super.key});
 
   @override
-  Widget build(BuildContext context) => const Center(
+  Widget build(BuildContext context) => Center(
         child: Padding(
           padding: EdgeInsets.all(32),
           child: CircularProgressIndicator(strokeWidth: 3),
@@ -223,33 +222,33 @@ class ScrollableMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
         builder: (context, constraints) => SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
+          physics: AlwaysScrollableScrollPhysics(),
           child: ConstrainedBox(
             constraints: BoxConstraints(minHeight: constraints.maxHeight),
             child: Padding(
-              padding: const EdgeInsets.all(28),
+              padding: EdgeInsets.all(28),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  if (icon != null) Icon(icon, size: 52, color: MobileColors.teal),
+                  if (icon != null) Icon(icon, size: 52, color: Theme.of(context).colorScheme.primary),
                   if (title != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 14),
+                      padding: EdgeInsets.only(top: 14),
                       child: Text(
                         title!,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
+                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
                       ),
                     ),
-                  const SizedBox(height: 10),
+                  SizedBox(height: 10),
                   Text(
                     message,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(color: MobileColors.muted, fontSize: 15, height: 1.45),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 15, height: 1.45),
                   ),
                   if (action != null)
                     Padding(
-                      padding: const EdgeInsets.only(top: 20),
+                      padding: EdgeInsets.only(top: 20),
                       child: action!,
                     ),
                 ],
@@ -260,14 +259,6 @@ class ScrollableMessage extends StatelessWidget {
       );
 }
 
-final outlineButtonStyle = OutlinedButton.styleFrom(
-  foregroundColor: MobileColors.teal,
-  minimumSize: const Size.fromHeight(52),
-  side: const BorderSide(color: MobileColors.line),
-  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-  textStyle: const TextStyle(fontWeight: FontWeight.w700),
-);
-
 class StepLabel extends StatelessWidget {
   const StepLabel(this.text, {super.key});
 
@@ -276,8 +267,8 @@ class StepLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Text(
         text,
-        style: const TextStyle(
-          color: MobileColors.teal,
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
           fontWeight: FontWeight.w800,
           fontSize: 14,
         ),
@@ -303,27 +294,27 @@ class AccessibleSectionTitle extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, color: MobileColors.teal, size: 22),
-                const SizedBox(width: 8),
+                Icon(icon, color: Theme.of(context).colorScheme.primary, size: 22),
+                SizedBox(width: 8),
               ],
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.w800,
-                    color: MobileColors.ink,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
             ],
           ),
           if (subtitle != null) ...[
-            const SizedBox(height: 4),
+            SizedBox(height: 4),
             Text(
               subtitle!,
-              style: const TextStyle(
-                color: MobileColors.muted,
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
                 fontSize: 13,
                 height: 1.35,
               ),
@@ -332,4 +323,3 @@ class AccessibleSectionTitle extends StatelessWidget {
         ],
       );
 }
-

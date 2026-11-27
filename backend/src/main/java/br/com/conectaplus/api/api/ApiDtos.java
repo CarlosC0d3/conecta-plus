@@ -24,14 +24,15 @@ public final class ApiDtos {
             @NotBlank @Email @Size(max = 320) String email,
             @NotBlank @Size(min = 6, max = 72) String password,
             @NotBlank @Size(max = 120) String fullName,
-            @Past LocalDate birthDate,
+            @NotNull @Past LocalDate birthDate,
             Integer age,
             @NotBlank @Size(max = 100) String city,
             @Pattern(regexp = "(?i)SE") String state,
             Set<String> skills,
             Set<String> interests,
             Set<String> needs,
-            String bio) {
+            String bio,
+            @Size(max = 100) String neighborhood) {
     }
 
     public record LoginRequest(
@@ -51,17 +52,19 @@ public final class ApiDtos {
             @Size(max = 30) Set<@Size(max = 80) String> skillsOffered,
             @Size(max = 30) Set<@Size(max = 160) String> needs,
             @Size(max = 30) Set<@Size(max = 80) String> interests,
-            Set<String> skills) {
+            Set<String> skills,
+            @Size(max = 30) Set<@Size(max = 160) String> experiences,
+            @Size(max = 100) String neighborhood) {
     }
 
     public record ProfileView(
             UUID userId,
             String id,
-            String email,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String email,
             String fullName,
             String name,
             int age,
-            LocalDate birthDate,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) LocalDate birthDate,
             String city,
             String state,
             String bio,
@@ -74,7 +77,15 @@ public final class ApiDtos {
             Set<String> needs,
             Set<String> interests,
             Double averageRating,
-            Integer reviewsCount) {
+            Integer reviewsCount,
+            Set<String> experiences,
+            @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) String neighborhood) {
+
+        public ProfileView publicView() {
+            return new ProfileView(userId, id, null, fullName, name, age, null, city, state,
+                    bio, avatarUrl, avatar, connectionGoal, roleType, skillsOffered, skills,
+                    needs, interests, averageRating, reviewsCount, experiences, null);
+        }
 
         public static ProfileView of(
                 UUID userId,
@@ -90,11 +101,11 @@ public final class ApiDtos {
                 Set<String> needs,
                 Set<String> interests,
                 Double avgRating,
-                Integer revCount) {
+                Integer revCount, Set<String> experiences, String neighborhood) {
             int calculatedAge = birthDate != null ? Period.between(birthDate, LocalDate.now()).getYears() : 55;
             String safeAvatar = (avatarUrl != null && !avatarUrl.isBlank())
                     ? avatarUrl
-                    : "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&q=80&w=250";
+                    : "";
             String role = "BOTH".equalsIgnoreCase(connectionGoal)
                     ? "Oferece"
                     : "TEACH".equalsIgnoreCase(connectionGoal) ? "Ensina" : "Precisa";
@@ -119,7 +130,7 @@ public final class ApiDtos {
                     needs,
                     interests,
                     avgRating != null ? avgRating : 5.0,
-                    revCount != null ? revCount : 0);
+                    revCount != null ? revCount : 0, experiences, neighborhood);
         }
     }
 
@@ -150,7 +161,12 @@ public final class ApiDtos {
             Set<String> interests,
             int compatibility,
             String explanation,
-            String compatibilityReason) {
+            String compatibilityReason,
+            double score,
+            String modelVersion,
+            String trainingDataOrigin,
+            boolean validatedOnRealUsers,
+            String scoreMeaning, Set<String> experiences) {
 
         public static MatchSuggestion of(
                 UUID userId,
@@ -165,13 +181,13 @@ public final class ApiDtos {
                 Set<String> needs,
                 Set<String> interests,
                 int compatibility,
-                String explanation) {
+                String explanation, double score, String modelVersion, String trainingDataOrigin, Set<String> experiences) {
             String role = "BOTH".equalsIgnoreCase(connectionGoal)
                     ? "Oferece"
                     : "TEACH".equalsIgnoreCase(connectionGoal) ? "Ensina" : "Precisa";
             String safeAvatar = (avatar != null && !avatar.isBlank())
                     ? avatar
-                    : "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&q=80&w=250";
+                    : "";
 
             return new MatchSuggestion(
                     userId,
@@ -190,7 +206,8 @@ public final class ApiDtos {
                     interests,
                     compatibility,
                     explanation,
-                    explanation);
+                    explanation, score, modelVersion, trainingDataOrigin, false,
+                    "user-provided".equals(trainingDataOrigin) ? "Afinidade entre informações cadastradas; não representa probabilidade." : "Índice experimental de ordenação, não uma probabilidade de compatibilidade. Modelo treinado com dados sintéticos.", experiences);
         }
     }
 
@@ -376,6 +393,7 @@ public final class ApiDtos {
             boolean showInExplore,
             boolean receiveAiRecommendations,
             boolean highContrast,
-            double fontSizeScale) {
+            double fontSizeScale,
+            Boolean learningConsent) {
     }
 }

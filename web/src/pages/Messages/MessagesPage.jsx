@@ -1,50 +1,63 @@
+import Avatar from '../../components/common/Avatar';
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, User, Search, CheckCheck } from 'lucide-react';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
 import api from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
 
 export default function MessagesPage() {
-  const { user } = useAuth();
   const [conversations, setConversations] = useState([]);
-  const [activeConvId, setActiveConvId] = useState('conv_1');
+  const [activeConvId, setActiveConvId] = useState(null);
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
+  const [sendError, setSendError] = useState('');
+  const [loadError, setLoadError] = useState('');
+  const [sending, setSending] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     async function loadConversations() {
       try {
         const convList = await api.getConversations();
+        if (cancelled) return;
         setConversations(convList || []);
         if (convList && convList.length > 0) {
           setActiveConvId(convList[0].id);
         }
       } catch (err) {
-        console.error('Erro ao carregar conversas:', err);
+        if (!cancelled) setLoadError('Não foi possível carregar as conversas. Atualize a página para tentar novamente.');
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     }
     loadConversations();
+    return () => { cancelled = true; };
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+    let loading = false;
+    setMessages([]);
     async function loadChatMessages() {
-      if (!activeConvId) return;
+      if (!activeConvId || loading) return;
+      loading = true;
       try {
         const msgs = await api.getMessages(activeConvId);
+        if (cancelled) return;
         setMessages(msgs || []);
+        setLoadError('');
       } catch (err) {
-        console.error('Erro ao carregar mensagens:', err);
+        if (!cancelled) setLoadError('Não foi possível atualizar as mensagens. Tentaremos novamente em instantes.');
+      } finally {
+        loading = false;
       }
     }
     loadChatMessages();
     const interval = setInterval(loadChatMessages, 4000);
-    return () => clearInterval(interval);
+    return () => { cancelled = true; clearInterval(interval); };
   }, [activeConvId]);
 
   useEffect(() => {
@@ -55,23 +68,17 @@ export default function MessagesPage() {
 
   const handleSendMessage = async (e) => {
     e.preventDefault();
-    if (!inputText.trim()) return;
-
-    const newMsg = {
-      id: 'msg_' + Date.now(),
-      senderId: user?.id || 'usr_carlos',
-      text: inputText.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      isMe: true
-    };
-
-    setMessages((prev) => [...prev, newMsg]);
-    setInputText('');
-
+    if (!inputText.trim() || sending || !activeConvId) return;
+    setSending(true);
+    setSendError('');
     try {
-      await api.sendMessage(activeConvId, newMsg.text);
+      const saved = await api.sendMessage(activeConvId, inputText.trim());
+      setMessages(prev => prev.some(m => m.id === saved.id) ? prev : [...prev, saved]);
+      setInputText('');
     } catch (err) {
-      console.error('Erro ao enviar mensagem:', err);
+      setSendError(err.message || 'Não foi possível enviar. Sua mensagem foi mantida; tente novamente.');
+    } finally {
+      setSending(false);
     }
   };
 
@@ -88,7 +95,8 @@ export default function MessagesPage() {
         </p>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(0, 2.5fr)', gap: '16px', flex: 1, minHeight: 0 }}>
+      {loadError && <p role="alert">{loadError}</p>}
+      <div className="messages-columns" style={{ display: 'grid', gridTemplateColumns: 'minmax(min(100%, 280px), 1fr) minmax(0, 2.5fr)', gap: '16px', flex: 1, minHeight: 0 }}>
         {/* Painel Esquerdo: Lista de Conversas */}
         <Card style={{ padding: '16px', display: 'flex', flexDirection: 'column', height: '100%' }}>
           <div style={{ position: 'relative', marginBottom: '14px' }}>
@@ -110,7 +118,8 @@ export default function MessagesPage() {
                 return (
                   <li key={conv.id}>
                     <button
-                      onClick={() => setActiveConvId(conv.id)}
+                      disabled={sending}
+                      onClick={() => { setActiveConvId(conv.id); setSendError(''); }}
                       aria-current={isActive ? 'true' : undefined}
                       style={{
                         width: '100%',
@@ -125,8 +134,8 @@ export default function MessagesPage() {
                         transition: 'background-color var(--transition-fast)'
                       }}
                     >
-                      <img
-                        src={conv.participant.avatar}
+                      <Avatar
+                        name={conv.participant.name} src={conv.participant.avatar}
                         alt=""
                         style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover' }}
                       />
@@ -166,8 +175,8 @@ export default function MessagesPage() {
                   backgroundColor: 'var(--color-bg-surface)'
                 }}
               >
-                <img
-                  src={activeConversation.participant.avatar}
+                <Avatar
+                  name={activeConversation.participant.name} src={activeConversation.participant.avatar}
                   alt=""
                   style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover' }}
                 />
@@ -176,7 +185,7 @@ export default function MessagesPage() {
                     {activeConversation.participant.name}
                   </h2>
                   <span style={{ fontSize: '0.75rem', color: 'var(--color-success)', fontWeight: 600 }}>
-                    Online agora • {activeConversation.participant.city} - SE
+                    {activeConversation.participant.city} - SE
                   </span>
                 </div>
               </div>
@@ -227,6 +236,7 @@ export default function MessagesPage() {
                 <div ref={messagesEndRef} />
               </div>
 
+              {sendError && <p role="alert" style={{ padding: 16, color: 'var(--color-danger)' }}>{sendError}</p>}
               {/* Formulário de Envio de Mensagem */}
               <form
                 onSubmit={handleSendMessage}
@@ -245,6 +255,8 @@ export default function MessagesPage() {
                   value={inputText}
                   onChange={(e) => setInputText(e.target.value)}
                   aria-label="Digite sua mensagem"
+                  disabled={sending}
+                  maxLength={4000}
                   style={{ flex: 1, borderRadius: 'var(--radius-full)', padding: '12px 20px' }}
                 />
                 <Button
@@ -252,7 +264,8 @@ export default function MessagesPage() {
                   variant="primary"
                   icon={Send}
                   ariaLabel="Enviar mensagem"
-                  disabled={!inputText.trim()}
+                  disabled={!inputText.trim() || !activeConvId}
+                  isLoading={sending}
                 >
                   Enviar
                 </Button>
@@ -268,4 +281,3 @@ export default function MessagesPage() {
     </div>
   );
 }
-

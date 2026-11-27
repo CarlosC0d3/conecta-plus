@@ -39,6 +39,9 @@ public class Profile {
     @Column(nullable = false, length = 100)
     private String city;
 
+    @Column(length = 100)
+    private String neighborhood;
+
     @Column(nullable = false, length = 2)
     private String state;
 
@@ -65,6 +68,14 @@ public class Profile {
     @CollectionTable(name = "profile_interests", joinColumns = @JoinColumn(name = "profile_id"))
     @Column(name = "interest", nullable = false, length = 80)
     private Set<String> interests = new LinkedHashSet<>();
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "profile_experiences", joinColumns = @JoinColumn(name = "profile_id"))
+    @Column(name = "experience", nullable = false, length = 160)
+    private Set<String> experiences = new LinkedHashSet<>();
+
+    public Set<String> getExperiences() { return experiences; }
+    public void setExperiences(Set<String> values) { experiences = normalize(values); updatedAt = Instant.now(); }
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
@@ -128,6 +139,11 @@ public class Profile {
     public UserAccount getUser() { return user; }
     public String getFullName() { return fullName; }
     public LocalDate getBirthDate() { return birthDate; }
+    public String getNeighborhood() { return neighborhood; }
+    public void setNeighborhood(String neighborhood) {
+        this.neighborhood = neighborhood == null ? null : neighborhood.trim();
+        this.updatedAt = Instant.now();
+    }
     public String getCity() { return city; }
     public String getState() { return state; }
     public String getBio() { return bio; }

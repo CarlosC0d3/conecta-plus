@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/matches")
-@Tag(name = "Inteligência Artificial e Matches", description = "Recomendações semânticas da IA e conexões")
+@Tag(name = "Inteligência Artificial e Matches", description = "Recomendações experimentais por ML local e conexões")
 public class MatchingController {
     private final MatchingService matchingService;
     private final ConnectionService connectionService;

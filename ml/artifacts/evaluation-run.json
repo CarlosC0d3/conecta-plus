@@ -1,0 +1,28 @@
+{
+  "modelVersion": "synthetic-v1-2db02ffc1b15",
+  "trainingDataOrigin": "synthetic",
+  "validatedOnRealUsers": false,
+  "test": {
+    "precision": 0.75,
+    "recall": 0.6099585062240664,
+    "f1": 0.6727688787185355,
+    "precision_at_5": 0.7150000000000001,
+    "recall_at_5": 0.6113437950937951,
+    "confusion_matrix": [
+      [
+        190,
+        49
+      ],
+      [
+        94,
+        147
+      ]
+    ],
+    "pairs": 480,
+    "queries": 40,
+    "recall_queries": 40
+  },
+  "featureAndPredictionBatchMs": 461.60890000010113,
+  "pairs": 480,
+  "warning": "Synthetic-only evaluation; not real user quality."
+}

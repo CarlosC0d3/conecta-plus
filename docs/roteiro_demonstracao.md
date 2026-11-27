@@ -1,3 +1,5 @@
+> Histórico anterior à substituição de IA em 21/11/2026. Consulte [ML atual](ml/execucao.md); instruções de provedores e seed abaixo são obsoletas.
+
 # Roteiro Completo de Demonstração e Avaliação — Conecta+
 ## Plataforma Integrada Web (React) + Mobile (Flutter) + Backend (Java Spring Boot) + IA
 

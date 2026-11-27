@@ -1,0 +1,60 @@
+name: conecta-plus
+services:
+  database:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: conecta_plus
+      POSTGRES_USER: conecta
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Execute scripts/configure-local.ps1}
+    volumes:
+      - app_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U conecta -d conecta_plus"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  api:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: jdbc:postgresql://database:5432/conecta_plus
+      DB_USERNAME: conecta
+      DB_PASSWORD: ${DB_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET:?Execute scripts/configure-local.ps1}
+      MATCHING_MODE: affinity
+      CORS_ORIGINS: http://localhost:8088,http://localhost:8089,http://localhost:5173,http://localhost:18086
+      MAIL_ENABLED: 'true'
+      MAIL_FROM: conecta@localhost.invalid
+      SMTP_HOST: mail
+      SMTP_PORT: 1025
+      SMTP_AUTH: 'false'
+      SMTP_STARTTLS: 'false'
+    ports:
+      - "127.0.0.1:18088:8080"
+  web:
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8088:80"
+  mobile:
+    build: ./mobile/conecta_mobile
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:8089:80"
+  mail:
+    image: axllent/mailpit:v1.27.4
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+volumes:
+  app_data:

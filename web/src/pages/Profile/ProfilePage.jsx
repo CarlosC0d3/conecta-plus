@@ -14,15 +14,18 @@ export default function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
 
   const [formData, setFormData] = useState({
-    name: user?.name || 'Carlos César',
-    email: user?.email || 'carlos.cesar@exemplo.com',
-    age: user?.age || 61,
+    name: user?.name || '',
+    email: user?.email || '',
+    age: user?.age || '',
+    birthDate: user?.birthDate || '',
+    neighborhood: user?.neighborhood || '',
     city: user?.city || 'Aracaju',
     state: user?.state || 'SE',
-    bio: user?.bio || 'Entusiasta de tecnologia e música sergipana. Busco trocar ideias sobre projetos e histórias de vida.',
-    skills: user?.skills || ['Informática Básica', 'Fotografia'],
-    interests: user?.interests || ['Costura', 'Artesanato', 'Culinária'],
-    needs: user?.needs || ['Aprender marcenaria fina']
+    bio: user?.bio || '',
+    skills: user?.skills || [],
+    interests: user?.interests || [],
+    needs: user?.needs || [],
+    experiences: user?.experiences || []
   });
 
   const [newSkill, setNewSkill] = useState('');
@@ -71,7 +74,8 @@ export default function ProfilePage() {
     setFeedback('');
 
     try {
-      await updateProfile(formData);
+      const updated = await updateProfile({ ...formData, fullName: formData.name });
+      setFormData(prev => ({ ...prev, age: updated.age, birthDate: updated.birthDate, neighborhood: updated.neighborhood || '' }));
       setIsEditing(false);
       setFeedback('Perfil atualizado com sucesso no sistema compartilhado!');
       setTimeout(() => setFeedback(''), 4000);
@@ -124,12 +128,12 @@ export default function ProfilePage() {
       {/* Cartão de Resumo do Perfil */}
       <Card style={{ padding: '32px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap', marginBottom: '24px' }}>
-          <img
-            src={user?.avatar || 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&q=80&w=250'}
+          {user?.avatar ? <img
+            src={user.avatar}
             alt=""
             style={{ width: '96px', height: '96px', borderRadius: '50%', objectFit: 'cover', border: '4px solid var(--color-border)' }}
-          />
-          <div>
+          /> : <User size={64} aria-label="Perfil sem foto" />}
+          <div className="profile-summary">
             <h2 style={{ fontSize: 'var(--font-size-2xl)' }}>{formData.name}, {formData.age} anos</h2>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: 'var(--color-text-muted)', fontSize: 'var(--font-size-sm)', marginTop: '4px' }}>
               <MapPin size={16} />
@@ -190,6 +194,8 @@ export default function ProfilePage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+            <Input label="Bairro ou povoado" id="profile-neighborhood" maxLength={100}
+              value={formData.neighborhood} onChange={e => setFormData({ ...formData, neighborhood: e.target.value })} />
             <Input
               label="Nome Completo"
               id="profile-name"
@@ -198,13 +204,13 @@ export default function ProfilePage() {
               required
             />
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+            <div className="profile-form-row" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <Input
-                label="Idade"
-                id="profile-age"
-                type="number"
-                value={formData.age}
-                onChange={(e) => setFormData({ ...formData, age: Number(e.target.value) })}
+                label="Data de nascimento"
+                id="profile-birth-date"
+                type="date"
+                value={formData.birthDate}
+                onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
                 required
               />
 
@@ -239,6 +245,12 @@ export default function ProfilePage() {
               />
             </div>
 
+            <div>
+              <label htmlFor="profile-experiences">Experiências que deseja compartilhar (uma por linha)</label>
+              <textarea id="profile-experiences" rows="3" maxLength="4800" value={formData.experiences.join('\n')}
+                onChange={e => setFormData({...formData, experiences:e.target.value.split('\n').slice(0,30).map(x=>x.slice(0,160))})} />
+              <small>Informe somente conhecimentos práticos, sem contatos ou dados sensíveis.</small>
+            </div>
             {/* Gerenciamento de Habilidades */}
             <div>
               <label style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>
@@ -346,4 +358,3 @@ export default function ProfilePage() {
     </div>
   );
 }
-

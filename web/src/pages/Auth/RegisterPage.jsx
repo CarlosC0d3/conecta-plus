@@ -5,7 +5,6 @@ import Logo from '../../components/common/Logo';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
-import AccessibilityBar from '../../components/common/AccessibilityBar';
 import { useAuth } from '../../context/AuthContext';
 
 const AVAILABLE_SKILLS = [
@@ -33,6 +32,7 @@ export default function RegisterPage() {
     birthDate: '',
     city: 'Aracaju',
     state: 'SE',
+    neighborhood: '',
     skills: [],
     interests: []
   });
@@ -72,6 +72,17 @@ export default function RegisterPage() {
         setError('A senha deve ter pelo menos 6 caracteres.');
         return;
       }
+      if (!formData.birthDate || !formData.neighborhood.trim()) {
+        setError('Preencha sua data de nascimento e seu bairro ou povoado.');
+        return;
+      }
+      const birthday = new Date(formData.birthDate + 'T00:00:00');
+      const limit = new Date();
+      limit.setFullYear(limit.getFullYear() - 50);
+      if (birthday > limit) {
+        setError('O Conecta+ é destinado a pessoas com 50 anos ou mais.');
+        return;
+      }
       setStep(2);
     } else if (step === 2) {
       if (formData.skills.length === 0) {
@@ -87,10 +98,7 @@ export default function RegisterPage() {
     setIsLoading(true);
 
     try {
-      await register({
-        ...formData,
-        age: 60 // Padrão se não informado
-      });
+      await register({ ...formData, neighborhood: formData.neighborhood.trim() });
       navigate('/app');
     } catch (err) {
       setError(err.message || 'Erro ao registrar sua conta.');
@@ -101,10 +109,10 @@ export default function RegisterPage() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-bg-app)' }}>
-      <AccessibilityBar />
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
-        <div style={{ width: '100%', maxWidth: '520px' }}>
+        <div className="auth-shell" style={{ width: '100%', maxWidth: '520px' }}>
+<img className="auth-photo" src="/assets/design/02-boas-vindas.jpg" alt="Pessoa usando um celular — imagem ilustrativa"/><div className="auth-content">
           <div style={{ marginBottom: '20px', textAlign: 'center' }}>
             <Logo size="large" showSlogan to="/" />
           </div>
@@ -194,6 +202,10 @@ export default function RegisterPage() {
                   required
                 />
 
+                <Input label="Data de nascimento" id="reg-birth-date" type="date"
+                  value={formData.birthDate} onChange={(e) => setFormData({ ...formData, birthDate: e.target.value })}
+                  icon={Calendar} autoComplete="bday" required helperText="Para participar, você precisa ter 50 anos ou mais." />
+
                 <div style={{ marginBottom: '16px' }}>
                   <label htmlFor="reg-city" style={{ display: 'block', fontWeight: 600, marginBottom: '6px' }}>
                     Sua Cidade em Sergipe
@@ -211,6 +223,11 @@ export default function RegisterPage() {
                     <option value="Estância">Estância - SE</option>
                   </select>
                 </div>
+
+                <Input label="Estado" id="reg-state" value="Sergipe (SE)" readOnly />
+                <Input label="Bairro ou povoado" id="reg-neighborhood" placeholder="Ex: Atalaia ou nome do povoado"
+                  value={formData.neighborhood} onChange={(e) => setFormData({ ...formData, neighborhood: e.target.value })}
+                  icon={MapPin} maxLength={100} required />
 
                 <Button type="submit" variant="primary" fullWidth size="large" icon={ArrowRight} iconPosition="right" style={{ marginTop: '12px' }}>
                   Avançar para Habilidades
@@ -337,9 +354,8 @@ export default function RegisterPage() {
               </p>
             </div>
           </Card>
-        </div>
+        </div></div>
       </div>
     </div>
   );
 }
-

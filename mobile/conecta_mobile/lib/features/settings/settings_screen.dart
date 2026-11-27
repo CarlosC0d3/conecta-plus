@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import '../../core/theme/mobile_theme.dart';
 import '../../core/widgets/accessible_widgets.dart';
 import '../../data/api_client.dart';
 
@@ -24,15 +23,20 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
+  late bool _highContrast;
+  late double _textScale;
   bool _loading = true;
   bool _saving = false;
   bool _showInExplore = true;
+  bool _learningConsent = false;
   bool _receiveAiRecommendations = true;
   List<Map<String, dynamic>> _blockedUsers = [];
 
   @override
   void initState() {
     super.initState();
+    _highContrast = widget.highContrast;
+    _textScale = widget.textScale;
     _loadSettingsAndBlocks();
   }
 
@@ -42,14 +46,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
       final settings = await widget.api.getSettings();
       final blocks = await widget.api.listBlocks();
 
+      if (!mounted) return;
       setState(() {
+        _highContrast = settings['highContrast'] as bool? ?? _highContrast;
+        _textScale = (settings['fontSizeScale'] as num?)?.toDouble() ?? _textScale;
         _showInExplore = settings['showInExplore'] ?? true;
+        _learningConsent = settings['learningConsent'] == true;
         _receiveAiRecommendations = settings['receiveAiRecommendations'] ?? true;
         _blockedUsers = blocks;
         _loading = false;
       });
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 
@@ -58,19 +66,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
     try {
       await widget.api.updateSettings({
         'showInExplore': _showInExplore,
+        'learningConsent': _learningConsent,
         'receiveAiRecommendations': _receiveAiRecommendations,
-        'highContrast': widget.highContrast,
-        'fontSizeScale': widget.textScale,
+        'highContrast': _highContrast,
+        'fontSizeScale': _textScale,
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Preferências salvas com sucesso!')),
+          SnackBar(content: Text('Preferências salvas com sucesso!')),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erro ao salvar preferências.')),
+          SnackBar(content: Text('Erro ao salvar preferências.')),
         );
       }
     } finally {
@@ -94,7 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível desbloquear o usuário.')),
+          SnackBar(content: Text('Não foi possível desbloquear o usuário.')),
         );
       }
     }
@@ -104,68 +113,74 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Configurações & Acessibilidade'),
+        title: Text('Configurações', softWrap: true, maxLines: 2),
+        toolbarHeight: 80 * MediaQuery.textScalerOf(context).scale(1),
       ),
       body: _loading
-          ? const Center(child: CircularProgressIndicator())
+          ? Center(child: CircularProgressIndicator())
           : ListView(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              padding: EdgeInsets.symmetric(horizontal: 20, vertical: 16),
               children: [
                 // Accessibility Section
-                const AccessibleSectionTitle(
+                AccessibleSectionTitle(
                   title: 'Acessibilidade Visual',
                   subtitle: 'Ajuste a visualização para seu maior conforto',
                   icon: Icons.accessibility_new_rounded,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: MobileColors.line),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outline),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const Icon(Icons.format_size_rounded, color: MobileColors.teal),
-                            const SizedBox(width: 10),
+                            Icon(Icons.format_size_rounded, color: Theme.of(context).colorScheme.primary),
+                            SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                'Tamanho do Texto: ${(widget.textScale * 100).round()}%',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                'Tamanho do Texto: ${(_textScale * 100).round()}%',
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                               ),
                             ),
                           ],
                         ),
                         Slider(
-                          value: widget.textScale,
+                          value: _textScale,
                           min: 0.9,
                           max: 1.4,
                           divisions: 5,
-                          label: '${(widget.textScale * 100).round()}%',
-                          onChanged: widget.onTextScaleChanged,
+                          label: '${(_textScale * 100).round()}%',
+                          onChanged: _saving ? null : (value) {
+                            setState(() => _textScale = value);
+                            widget.onTextScaleChanged(value);
+                          },
+                          onChangeEnd: (_) => _savePrivacySettings(),
                         ),
-                        const Text(
+                        Text(
                           'Exemplo: "O Conecta+ conecta saberes com facilidade."',
-                          style: TextStyle(color: MobileColors.muted, fontStyle: FontStyle.italic),
+                          style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontStyle: FontStyle.italic),
                         ),
-                        const Divider(height: 28),
+                        Divider(height: 28),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
+                          title: Text(
                             'Alto Contraste',
                             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                           ),
-                          subtitle: const Text(
+                          subtitle: Text(
                             'Aumenta o contraste para facilitar a leitura sob forte iluminação.',
-                            style: TextStyle(color: MobileColors.muted),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
-                          value: widget.highContrast,
-                          onChanged: (val) {
+                          value: _highContrast,
+                          onChanged: _saving ? null : (val) {
+                            setState(() => _highContrast = val);
                             widget.onHighContrastChanged(val);
                             _savePrivacySettings();
                           },
@@ -174,34 +189,34 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
                 // Privacy Section
-                const AccessibleSectionTitle(
-                  title: 'Privacidade & IA',
+                AccessibleSectionTitle(
+                  title: 'Privacidade e sugestões',
                   subtitle: 'Gerencie como suas informações e conexões funcionam',
                   icon: Icons.shield_outlined,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: MobileColors.line),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outline),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     child: Column(
                       children: [
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
+                          title: Text(
                             'Exibir meu perfil na busca',
                             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                           ),
-                          subtitle: const Text(
+                          subtitle: Text(
                             'Permite que outras pessoas 50+ encontrem você ao explorar Sergipe.',
-                            style: TextStyle(color: MobileColors.muted),
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
                           value: _showInExplore,
                           onChanged: _saving ? null : (val) {
@@ -209,16 +224,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             _savePrivacySettings();
                           },
                         ),
-                        const Divider(height: 20),
+                        Divider(height: 20),
                         SwitchListTile(
                           contentPadding: EdgeInsets.zero,
-                          title: const Text(
-                            'Recomendações com Inteligência Artificial',
+                          title: Text(
+                            'Sugestões por afinidade',
                             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                           ),
-                          subtitle: const Text(
-                            'A IA analisa seus saberes e necessidades para sugerir trocas relevantes.',
-                            style: TextStyle(color: MobileColors.muted),
+                          subtitle: Text(
+                            'Seus saberes e necessidades ajudam a encontrar trocas relevantes.',
+                            style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                           ),
                           value: _receiveAiRecommendations,
                           onChanged: _saving ? null : (val) {
@@ -230,38 +245,44 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
+                SwitchListTile(
+                  title: Text('Ajudar a melhorar as sugestões'),
+                  subtitle: Text('Opcional: usar avaliações, saberes e interesses, sem nome, contato ou mensagens. Só coletamos com autorização das duas pessoas. Desativar exclui os registros de aprendizado mantidos na plataforma.'),
+                  value: _learningConsent,
+                  onChanged: _saving ? null : (value) { setState(() => _learningConsent=value); _savePrivacySettings(); },
+                ),
                 // Moderation & Blocked Users
-                const AccessibleSectionTitle(
+                AccessibleSectionTitle(
                   title: 'Pessoas Bloqueadas',
                   subtitle: 'Usuários com quem você optou por não interagir',
                   icon: Icons.block_rounded,
                 ),
-                const SizedBox(height: 12),
+                SizedBox(height: 12),
                 Card(
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: MobileColors.line),
+                    side: BorderSide(color: Theme.of(context).colorScheme.outline),
                   ),
                   child: Padding(
-                    padding: const EdgeInsets.all(16),
+                    padding: EdgeInsets.all(16),
                     child: _blockedUsers.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 12),
                               child: Text(
                                 'Você não possui nenhum usuário bloqueado.',
-                                style: TextStyle(color: MobileColors.muted),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                             ),
                           )
                         : ListView.separated(
                             shrinkWrap: true,
-                            physics: const NeverScrollableScrollPhysics(),
+                            physics: NeverScrollableScrollPhysics(),
                             itemCount: _blockedUsers.length,
-                            separatorBuilder: (_, _) => const Divider(),
+                            separatorBuilder: (_, _) => Divider(),
                             itemBuilder: (ctx, index) {
                               final item = _blockedUsers[index];
                               final bId = item['blockedUserId']?.toString() ?? item['id']?.toString() ?? '';
@@ -270,49 +291,49 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               return ListTile(
                                 contentPadding: EdgeInsets.zero,
                                 leading: CircleAvatar(
-                                  backgroundColor: MobileColors.mint,
+                                  backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                                   child: Text(
                                     name.isNotEmpty ? name[0].toUpperCase() : '?',
-                                    style: const TextStyle(fontWeight: FontWeight.bold, color: MobileColors.deepTeal),
+                                    style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
                                   ),
                                 ),
-                                title: Text(name, style: const TextStyle(fontWeight: FontWeight.w600)),
-                                subtitle: const Text('Bloqueado', style: TextStyle(color: MobileColors.danger)),
+                                title: Text(name, style: TextStyle(fontWeight: FontWeight.w600)),
+                                subtitle: Text('Bloqueado', style: TextStyle(color: Theme.of(context).colorScheme.error)),
                                 trailing: TextButton(
                                   onPressed: () => _unblock(bId, name),
-                                  child: const Text('Desbloquear'),
+                                  child: Text('Desbloquear'),
                                 ),
                               );
                             },
                           ),
                   ),
                 ),
-                const SizedBox(height: 24),
+                SizedBox(height: 24),
 
                 // Institutional & LGPD Section
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: MobileColors.mint.withAlpha(80),
+                    color: Theme.of(context).colorScheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: MobileColors.teal.withAlpha(50)),
+                    border: Border.all(color: Theme.of(context).colorScheme.primary.withAlpha(50)),
                   ),
-                  child: const Column(
+                  child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         'Conecta+ Sergipe · Versão 1.0.0',
-                        style: TextStyle(fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+                        style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                       ),
                       SizedBox(height: 6),
                       Text(
                         'Plataforma inclusiva voltada à valorização de saberes e troca mútua entre pessoas com 50 anos ou mais. Seus dados são protegidos em conformidade com a LGPD e utilizados estritamente para a finalidade de conexões comunitárias.',
-                        style: TextStyle(fontSize: 13, color: MobileColors.muted, height: 1.4),
+                        style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 32),
+                SizedBox(height: 32),
               ],
             ),
     );

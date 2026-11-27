@@ -7,7 +7,7 @@ export default function Header({ onToggleSidebar }) {
   const { user } = useAuth();
 
   return (
-    <header
+    <header className="app-header"
       style={{
         height: '70px',
         backgroundColor: 'var(--color-bg-surface)',
@@ -47,7 +47,7 @@ export default function Header({ onToggleSidebar }) {
         {/* Notificações */}
         <Link
           to="/app/notificacoes"
-          aria-label="Ver notificações (2 novas)"
+          aria-label="Ver notificações"
           style={{
             position: 'relative',
             padding: '8px',
@@ -61,24 +61,12 @@ export default function Header({ onToggleSidebar }) {
           }}
         >
           <Bell size={20} aria-hidden="true" />
-          <span
-            style={{
-              position: 'absolute',
-              top: '4px',
-              right: '4px',
-              width: '10px',
-              height: '10px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--color-primary)',
-              border: '2px solid #FFFFFF'
-            }}
-          />
         </Link>
 
         {/* Card do Usuário Logado */}
         <Link
           to="/app/perfil"
-          aria-label={`Perfil de ${user?.name || 'Carlos César'}`}
+          aria-label={`Perfil de ${user?.name || 'Meu perfil'}`}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -127,7 +115,7 @@ export default function Header({ onToggleSidebar }) {
                 lineHeight: 1.2
               }}
             >
-              {user?.name || 'Carlos César'}
+              {user?.name || 'Meu perfil'}
             </span>
             <span
               style={{
@@ -137,7 +125,7 @@ export default function Header({ onToggleSidebar }) {
                 lineHeight: 1.2
               }}
             >
-              Aracaju - SE
+              {user?.city ? `${user.city} · ${user.state || 'SE'}` : 'Minha conta'}
             </span>
           </div>
         </Link>
@@ -145,4 +133,3 @@ export default function Header({ onToggleSidebar }) {
     </header>
   );
 }
-

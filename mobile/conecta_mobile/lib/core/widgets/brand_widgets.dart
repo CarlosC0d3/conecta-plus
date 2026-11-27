@@ -7,32 +7,18 @@ class BrandMark extends StatelessWidget {
   final double size;
 
   @override
-  Widget build(BuildContext context) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [MobileColors.orange, MobileColors.teal],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
+  Widget build(BuildContext context) => Semantics(
+        label: 'Conecta+', image: true,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(10),
+          child: SizedBox.square(dimension: size,
+            child: OverflowBox(maxWidth: size * 1.6, maxHeight: size * 1.6,
+              child: Image.asset('assets/design/logo-oficial.png', width: size * 1.6, height: size * 1.6, fit: BoxFit.contain, excludeFromSemantics: true),
+            ),
           ),
-          borderRadius: BorderRadius.circular(size * 0.28),
-          boxShadow: [
-            BoxShadow(
-              color: MobileColors.teal.withAlpha(50),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            )
-          ],
-        ),
-        child: Icon(
-          Icons.diversity_3_rounded,
-          color: Colors.white,
-          size: size * 0.62,
         ),
       );
 }
-
 class BrandWordmark extends StatelessWidget {
   const BrandWordmark({super.key, this.fontSize = 20});
 
@@ -43,12 +29,12 @@ class BrandWordmark extends StatelessWidget {
         text: TextSpan(
           text: 'Conecta',
           style: TextStyle(
-            color: MobileColors.deepTeal,
+            color: Theme.of(context).colorScheme.onSurface,
             fontSize: fontSize,
             fontWeight: FontWeight.w800,
             letterSpacing: -0.5,
           ),
-          children: const [
+          children: [
             TextSpan(
               text: '+',
               style: TextStyle(

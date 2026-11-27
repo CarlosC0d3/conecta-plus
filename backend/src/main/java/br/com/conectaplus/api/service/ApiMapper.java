@@ -14,7 +14,16 @@ public final class ApiMapper {
         return profile(user, 5.0, 0);
     }
 
+    public static ProfileView privateProfile(UserAccount user) {
+        return map(user, 5.0, 0);
+    }
+
     public static ProfileView profile(UserAccount user, Double avgRating, Integer reviewCount) {
+        ProfileView view = map(user, avgRating, reviewCount);
+        return view == null ? null : view.publicView();
+    }
+
+    private static ProfileView map(UserAccount user, Double avgRating, Integer reviewCount) {
         Profile profile = user.getProfile();
         if (profile == null) return null;
         return ProfileView.of(
@@ -31,7 +40,7 @@ public final class ApiMapper {
                 profile.getNeeds(),
                 profile.getInterests(),
                 avgRating,
-                reviewCount);
+                reviewCount, profile.getExperiences(), profile.getNeighborhood());
     }
 
     public static ProfileView profile(Profile profile) {

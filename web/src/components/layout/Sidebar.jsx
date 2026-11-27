@@ -24,10 +24,12 @@ export default function Sidebar({ isOpen, onClose }) {
 
   const navLinks = [
     { to: '/app', label: 'Início', icon: Home, end: true },
-    { to: '/app/explorar', label: 'Explorar', icon: Search },
-    { to: '/app/matches', label: 'Meus matches', icon: Heart },
+    { to: '/app/explorar', label: 'Explorar pessoas', icon: Search },
+    { to: '/app/matches', label: 'Afinidades', icon: Heart },
+    { to: '/app/conexoes', label: 'Minhas conexões', icon: User },
+    { to: '/app/favoritos', label: 'Favoritos', icon: Heart },
     { to: '/app/mensagens', label: 'Mensagens', icon: MessageSquare },
-    { to: '/app/notificacoes', label: 'Notificações', icon: Bell, badge: 2 },
+    { to: '/app/notificacoes', label: 'Notificações', icon: Bell },
     { to: '/app/perfil', label: 'Meu perfil', icon: User },
     { to: '/app/configuracoes', label: 'Configurações', icon: Settings }
   ];
@@ -49,15 +51,15 @@ export default function Sidebar({ isOpen, onClose }) {
         />
       )}
 
-      <aside
+      <aside className={`app-sidebar ${isOpen ? 'is-open' : ''}`}
         aria-label="Navegação Principal"
         style={{
-          width: '260px',
+          width: '244px',
           backgroundColor: 'var(--color-bg-sidebar)',
           borderRight: '1px solid var(--color-border)',
           display: 'flex',
           flexDirection: 'column',
-          height: '100vh',
+          height: '100dvh', flexShrink: 0,
           position: 'sticky',
           top: 0,
           zIndex: 50,
@@ -147,4 +149,3 @@ export default function Sidebar({ isOpen, onClose }) {
     </>
   );
 }
-

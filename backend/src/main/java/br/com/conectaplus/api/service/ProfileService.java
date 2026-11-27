@@ -26,7 +26,7 @@ public class ProfileService {
     public ProfileView get(UUID userId) {
         UserAccount user = users.findWithProfileById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
-        return ApiMapper.profile(user);
+        return ApiMapper.privateProfile(user);
     }
 
     @Transactional
@@ -34,16 +34,7 @@ public class ProfileService {
         UserAccount user = findUser(userId);
         Profile profile = user.getProfile();
 
-        LocalDate birthDate = request.birthDate();
-        if (birthDate == null) {
-            if (request.age() != null && request.age() >= 50) {
-                birthDate = LocalDate.now().minusYears(request.age());
-            } else if (profile.getBirthDate() != null) {
-                birthDate = profile.getBirthDate();
-            } else {
-                birthDate = LocalDate.now().minusYears(55);
-            }
-        }
+        LocalDate birthDate = request.birthDate() != null ? request.birthDate() : profile.getBirthDate();
 
         String state = (request.state() == null || request.state().isBlank()) ? "SE" : request.state().trim().toUpperCase();
         AuthService.validateAudience(birthDate, state);
@@ -73,7 +64,10 @@ public class ProfileService {
                 safeSet(request.needs()),
                 safeSet(request.interests()));
 
-        return ApiMapper.profile(user);
+        if (request.neighborhood() != null) profile.setNeighborhood(request.neighborhood());
+        if (request.experiences() != null) profile.setExperiences(request.experiences());
+
+        return ApiMapper.privateProfile(user);
     }
 
     private UserAccount findUser(UUID userId) {

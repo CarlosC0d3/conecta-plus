@@ -5,7 +5,6 @@ import Logo from '../../components/common/Logo';
 import Input from '../../components/ui/Input';
 import Button from '../../components/ui/Button';
 import Card from '../../components/ui/Card';
-import AccessibilityBar from '../../components/common/AccessibilityBar';
 import { useAuth } from '../../context/AuthContext';
 import api from '../../services/api';
 
@@ -39,13 +38,11 @@ export default function LoginPage() {
     setForgotBusy(true);
     try {
       const res = await api.forgotPassword(forgotEmail.trim());
-      setForgotMsg(res.message || 'Código gerado com sucesso.');
-      if (res.resetCode) {
-        setResetCode(res.resetCode);
-      }
+      setForgotMsg(res.message || 'Se houver uma conta, você receberá as instruções por e-mail.');
+
       setForgotStep(2);
     } catch (err) {
-      setForgotErr(err.message || 'E-mail não encontrado no sistema.');
+      setForgotErr(err.message || 'Não foi possível solicitar a recuperação. Tente novamente.');
     } finally {
       setForgotBusy(false);
     }
@@ -59,13 +56,13 @@ export default function LoginPage() {
       setForgotErr('Preencha o código e a nova senha.');
       return;
     }
-    if (newPassword.trim().length < 6) {
-      setForgotErr('A nova senha deve ter no mínimo 6 caracteres.');
+    if (newPassword.length < 8) {
+      setForgotErr('A nova senha deve ter no mínimo 8 caracteres.');
       return;
     }
     setForgotBusy(true);
     try {
-      const res = await api.resetPassword(forgotEmail.trim(), resetCode.trim(), newPassword.trim());
+      const res = await api.resetPassword(forgotEmail.trim(), resetCode.trim(), newPassword);
       setForgotMsg(res.message || 'Senha redefinida com sucesso!');
       setEmail(forgotEmail.trim());
       setTimeout(() => {
@@ -104,10 +101,10 @@ export default function LoginPage() {
 
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-bg-app)' }}>
-      <AccessibilityBar />
 
       <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '32px 16px' }}>
-        <div style={{ width: '100%', maxWidth: '440px' }}>
+        <div className="auth-shell" style={{ width: '100%', maxWidth: '440px' }}>
+<img className="auth-photo" src="/assets/design/02-boas-vindas.jpg" alt="Pessoa usando um celular — imagem ilustrativa"/><div className="auth-content">
           <div style={{ marginBottom: '24px', textAlign: 'center' }}>
             <Logo size="large" showSlogan to="/" />
           </div>
@@ -216,7 +213,7 @@ export default function LoginPage() {
               <ArrowLeft size={16} /> Voltar para a página inicial
             </Link>
           </div>
-        </div>
+        </div></div>
       </div>
 
       {showForgotModal && (
@@ -368,12 +365,12 @@ export default function LoginPage() {
             ) : (
               <form onSubmit={handleResetSubmit}>
                 <p style={{ fontSize: 'var(--font-size-sm)', color: 'var(--color-text-body)', marginBottom: '16px' }}>
-                  Insira o código de 6 dígitos e defina sua nova senha de acesso:
+                  Insira o código recebido por e-mail e defina sua nova senha de acesso:
                 </p>
                 <Input
                   label="Código de verificação"
                   type="text"
-                  placeholder="Ex: 123456"
+                  placeholder="Cole o código recebido"
                   value={resetCode}
                   onChange={(e) => setResetCode(e.target.value)}
                   icon={KeyRound}
@@ -382,7 +379,7 @@ export default function LoginPage() {
                 <Input
                   label="Nova Senha"
                   type="password"
-                  placeholder="Mínimo de 6 caracteres"
+                  placeholder="Mínimo de 8 caracteres"
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
                   icon={Lock}
@@ -414,4 +411,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

@@ -23,5 +23,13 @@ public interface UserAccountRepository extends JpaRepository<UserAccount, UUID> 
     })
     Optional<UserAccount> findWithProfileById(UUID id);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from UserAccount u where lower(u.email) = lower(:email)")
+    Optional<UserAccount> lockByEmail(@org.springframework.data.repository.query.Param("email") String email);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select u from UserAccount u where u.id = :id")
+    Optional<UserAccount> lockById(@org.springframework.data.repository.query.Param("id") UUID id);
+
     boolean existsByEmailIgnoreCase(String email);
 }

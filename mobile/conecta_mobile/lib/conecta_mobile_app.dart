@@ -1,3 +1,4 @@
+import 'features/favorites/favorites_screen.dart';
 import 'dart:async';
 import 'package:flutter/material.dart';
 
@@ -59,7 +60,16 @@ class _ConectaMobileAppState extends State<ConectaMobileApp> {
     }
   }
 
-  void _activate(Map<String, dynamic> profile) {
+  Future<void> _activate(Map<String, dynamic> profile) async {
+    try {
+      final settings = await _api.getSettings();
+      _textScale = (settings['fontSizeScale'] as num?)?.toDouble() ?? 1.0;
+      _highContrast = settings['highContrast'] as bool? ?? false;
+    } catch (_) {
+      _textScale = 1.0;
+      _highContrast = false;
+    }
+    if (!mounted) return;
     setState(() => _profile = profile);
     _navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute<void>(
@@ -81,7 +91,7 @@ class _ConectaMobileAppState extends State<ConectaMobileApp> {
   Future<void> _signOut() async {
     await _api.logout();
     if (!mounted) return;
-    setState(() => _profile = null);
+    setState(() { _profile = null; _textScale = 1.0; _highContrast = false; });
     _navigatorKey.currentState?.pushAndRemoveUntil(
       MaterialPageRoute<void>(
         builder: (_) => WelcomeScreen(api: _api, onSignedIn: _activate),
@@ -101,10 +111,10 @@ class _ConectaMobileAppState extends State<ConectaMobileApp> {
         data: MediaQuery.of(context).copyWith(
           textScaler: TextScaler.linear(_textScale),
         ),
-        child: child ?? const SizedBox.shrink(),
+        child: child ?? SizedBox.shrink(),
       ),
       home: _restoring
-          ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+          ? Scaffold(body: Center(child: CircularProgressIndicator()))
           : _profile == null
               ? WelcomeScreen(api: _api, onSignedIn: _activate)
               : DashboardScreen(
@@ -142,51 +152,28 @@ class WelcomeScreen extends StatelessWidget {
               child: ConstrainedBox(
                 constraints: BoxConstraints(minHeight: constraints.maxHeight),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 24),
+                  padding: EdgeInsets.fromLTRB(24, 28, 24, 24),
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Column(
                         children: [
-                          const BrandMark(size: 80),
-                          const SizedBox(height: 14),
-                          const BrandWordmark(fontSize: 36),
-                          const SizedBox(height: 24),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: MobileColors.mint,
-                              borderRadius: BorderRadius.circular(22),
-                              border: Border.all(color: MobileColors.teal.withAlpha(40)),
-                            ),
-                            child: const Column(
-                              children: [
-                                Icon(
-                                  Icons.diversity_3_rounded,
-                                  color: MobileColors.teal,
-                                  size: 60,
-                                ),
-                                SizedBox(height: 14),
-                                Text(
-                                  'Eu sei. Eu preciso.\nA IA encontra. Nós nos conectamos.',
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    color: MobileColors.deepTeal,
-                                    fontSize: 18,
-                                    height: 1.35,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
+                          BrandMark(size: 80),
+                          SizedBox(height: 14),
+                          BrandWordmark(fontSize: 36),
+                          SizedBox(height: 24),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(24),
+                            child: Image.asset('assets/design/02-boas-vindas.jpg', height: 270, width: double.infinity, fit: BoxFit.cover, alignment: Alignment(0, -0.55), semanticLabel: 'Pessoa usando um celular, fotografia ilustrativa'),
                           ),
-                          const SizedBox(height: 20),
-                          const Text(
+                          SizedBox(height: 20),
+                          Text('Novas conexões. Novas possibilidades.', textAlign: TextAlign.center, style: TextStyle(fontSize: 30, height: 1.15, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface)),
+                          SizedBox(height: 20),
+                          Text(
                             'Conexões de conhecimento, troca mútua e amizade entre pessoas 50+ em Sergipe.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: MobileColors.muted,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                               fontSize: 16,
                               height: 1.45,
                             ),
@@ -204,9 +191,9 @@ class WelcomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            child: const Text('Criar minha conta'),
+                            child: Text('Criar minha conta'),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           OutlinedButton.icon(
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
@@ -216,12 +203,12 @@ class WelcomeScreen extends StatelessWidget {
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.login_rounded),
-                            label: const Text('Já tenho uma conta'),
+                            icon: Icon(Icons.login_rounded),
+                            label: Text('Já tenho uma conta'),
                             style: OutlinedButton.styleFrom(
-                              minimumSize: const Size.fromHeight(52),
+                              minimumSize: Size.fromHeight(52),
                               foregroundColor: MobileColors.teal,
-                              side: const BorderSide(color: MobileColors.teal),
+                              side: BorderSide(color: Theme.of(context).colorScheme.primary),
                               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                             ),
                           ),
@@ -326,74 +313,74 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Criar conta')),
+        appBar: AppBar(title: Text('Criar conta')),
         body: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(22),
             children: [
-              const StepLabel('Etapa 1 de 2 · Seus dados pessoais'),
-              const SizedBox(height: 20),
-              const Text('Nome completo', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              StepLabel('Etapa 1 de 2 · Seus dados pessoais'),
+              SizedBox(height: 20),
+              Text('Nome completo', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _name,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(hintText: 'Como podemos chamar você?'),
+                decoration: InputDecoration(hintText: 'Como podemos chamar você?'),
                 validator: (val) => val == null || val.trim().isEmpty ? 'Informe seu nome.' : null,
               ),
-              const SizedBox(height: 14),
-              const Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 14),
+              Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(hintText: 'seu@email.com'),
+                decoration: InputDecoration(hintText: 'seu@email.com'),
                 validator: (val) => val == null || !val.contains('@') ? 'Informe um e-mail válido.' : null,
               ),
-              const SizedBox(height: 14),
-              const Text('Senha', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 14),
+              Text('Senha', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _password,
                 obscureText: true,
-                decoration: const InputDecoration(hintText: 'Mínimo de 6 caracteres'),
-                validator: (val) => val == null || val.length < 6 ? 'Mínimo de 6 caracteres.' : null,
+                decoration: InputDecoration(hintText: 'Mínimo de 8 caracteres'),
+                validator: (val) => val == null || val.length < 6 ? 'Mínimo de 8 caracteres.' : null,
               ),
-              const SizedBox(height: 14),
-              const Text('Data de nascimento', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 14),
+              Text('Data de nascimento', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               OutlinedButton.icon(
                 onPressed: _pickBirthDate,
-                icon: const Icon(Icons.calendar_month_outlined),
+                icon: Icon(Icons.calendar_month_outlined),
                 label: Text(_birthDate == null
                     ? 'Selecionar data'
                     : '${_birthDate!.day.toString().padLeft(2, '0')}/${_birthDate!.month.toString().padLeft(2, '0')}/${_birthDate!.year}'),
                 style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(50),
-                  side: const BorderSide(color: MobileColors.line),
+                  minimumSize: Size.fromHeight(50),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
               ),
-              const SizedBox(height: 14),
-              const Text('Cidade em Sergipe', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 14),
+              Text('Cidade em Sergipe', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _city,
                 textCapitalization: TextCapitalization.words,
-                decoration: const InputDecoration(hintText: 'Ex.: Aracaju, São Cristóvão...'),
+                decoration: InputDecoration(hintText: 'Ex.: Aracaju, São Cristóvão...'),
                 validator: (val) => val == null || val.trim().isEmpty ? 'Informe sua cidade.' : null,
               ),
               if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600)),
+                SizedBox(height: 12),
+                Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _busy ? null : _register,
                 child: _busy
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Continuar para o perfil'),
+                    ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text('Continuar para o perfil'),
               ),
             ],
           ),
@@ -444,7 +431,7 @@ class _LoginScreenState extends State<LoginScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => StatefulBuilder(
@@ -457,43 +444,43 @@ class _LoginScreenState extends State<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text(
+                  Text(
                     'Recuperação de Senha',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded),
+                    icon: Icon(Icons.close_rounded),
                     onPressed: () => Navigator.of(ctx).pop(),
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 step == 1
                     ? 'Informe seu e-mail cadastrado para gerar o código de redefinição.'
-                    : 'Insira o código de 6 dígitos e defina sua nova senha.',
-                style: const TextStyle(fontSize: 15, color: MobileColors.muted),
+                    : 'Insira o código recebido por e-mail e defina sua nova senha.',
+                style: TextStyle(fontSize: 15, color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
               if (localError != null) ...[
-                const SizedBox(height: 12),
-                Text(localError!, style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600)),
+                SizedBox(height: 12),
+                Text(localError!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
               ],
               if (localMsg != null) ...[
-                const SizedBox(height: 12),
-                Text(localMsg!, style: const TextStyle(color: MobileColors.teal, fontWeight: FontWeight.w700)),
+                SizedBox(height: 12),
+                Text(localMsg!, style: TextStyle(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
               ],
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               if (step == 1) ...[
                 TextFormField(
                   controller: emailController,
                   keyboardType: TextInputType.emailAddress,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'E-mail cadastrado',
                     hintText: 'seu@email.com',
                     prefixIcon: Icon(Icons.mail_outline_rounded),
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: localBusy
                       ? null
@@ -508,9 +495,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           });
                           try {
                             final res = await widget.api.forgotPassword(emailController.text.trim());
-                            if (res['resetCode'] != null) {
-                              codeController.text = res['resetCode'].toString();
-                            }
                             setModalState(() {
                               step = 2;
                               localMsg = res['message']?.toString() ?? 'Código gerado com sucesso.';
@@ -522,35 +506,35 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                   child: localBusy
-                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Gerar código'),
+                      ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text('Gerar código'),
                 ),
               ] else ...[
                 TextFormField(
                   controller: codeController,
-                  decoration: const InputDecoration(
-                    labelText: 'Código de 6 dígitos',
-                    hintText: '123456',
+                  decoration: InputDecoration(
+                    labelText: 'Código recebido por e-mail',
+                    hintText: 'Cole o código recebido',
                     prefixIcon: Icon(Icons.pin_rounded),
                   ),
                 ),
-                const SizedBox(height: 14),
+                SizedBox(height: 14),
                 TextFormField(
                   controller: newPassController,
                   obscureText: true,
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     labelText: 'Nova senha',
-                    hintText: 'Mínimo de 6 caracteres',
+                    hintText: 'Mínimo de 8 caracteres',
                     prefixIcon: Icon(Icons.lock_outline_rounded),
                   ),
                 ),
-                const SizedBox(height: 20),
+                SizedBox(height: 20),
                 ElevatedButton(
                   onPressed: localBusy
                       ? null
                       : () async {
-                          if (newPassController.text.length < 6) {
-                            setModalState(() => localError = 'A nova senha deve ter no mínimo 6 caracteres.');
+                          if (newPassController.text.length < 8) {
+                            setModalState(() => localError = 'A nova senha deve ter no mínimo 8 caracteres.');
                             return;
                           }
                           setModalState(() {
@@ -561,7 +545,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             await widget.api.resetPassword(
                               email: emailController.text.trim(),
                               resetCode: codeController.text.trim(),
-                              newPassword: newPassController.text.trim(),
+                              newPassword: newPassController.text,
                             );
                             if (ctx.mounted) {
                               Navigator.of(ctx).pop();
@@ -571,7 +555,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 _email.text = emailController.text.trim();
                               });
                               ScaffoldMessenger.of(context).showSnackBar(
-                                const SnackBar(
+                                SnackBar(
                                   content: Text('Senha redefinida com sucesso! Faça login com a nova senha.'),
                                   backgroundColor: MobileColors.teal,
                                 ),
@@ -584,8 +568,8 @@ class _LoginScreenState extends State<LoginScreen> {
                           }
                         },
                   child: localBusy
-                      ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                      : const Text('Redefinir senha'),
+                      ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                      : Text('Redefinir senha'),
                 ),
               ],
             ],
@@ -618,42 +602,42 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Entrar no Conecta+')),
+        appBar: AppBar(title: Text('Entrar no Conecta+')),
         body: Form(
           key: _formKey,
           child: ListView(
-            padding: const EdgeInsets.all(22),
+            padding: EdgeInsets.all(22),
             children: [
-              const SizedBox(height: 10),
-              const BrandWordmark(fontSize: 28),
-              const SizedBox(height: 8),
-              const Text('Que bom ter você de volta!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 24),
-              const Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 10),
+              BrandWordmark(fontSize: 28),
+              SizedBox(height: 8),
+              Text('Que bom ter você de volta!', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+              SizedBox(height: 24),
+              Text('E-mail', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
-                decoration: const InputDecoration(hintText: 'seu@email.com'),
+                decoration: InputDecoration(hintText: 'seu@email.com'),
                 validator: (val) => val == null || !val.contains('@') ? 'Informe seu e-mail.' : null,
               ),
-              const SizedBox(height: 14),
-              const Text('Senha', style: TextStyle(fontWeight: FontWeight.w700)),
-              const SizedBox(height: 6),
+              SizedBox(height: 14),
+              Text('Senha', style: TextStyle(fontWeight: FontWeight.w700)),
+              SizedBox(height: 6),
               TextFormField(
                 controller: _password,
                 obscureText: true,
-                decoration: const InputDecoration(hintText: 'Sua senha'),
+                decoration: InputDecoration(hintText: 'Sua senha'),
                 validator: (val) => val == null || val.isEmpty ? 'Informe sua senha.' : null,
               ),
               Align(
                 alignment: Alignment.centerRight,
                 child: TextButton(
                   onPressed: _showForgotPasswordSheet,
-                  child: const Text(
+                  child: Text(
                     'Esqueceu sua senha?',
                     style: TextStyle(
-                      color: MobileColors.teal,
+                      color: Theme.of(context).colorScheme.primary,
                       fontWeight: FontWeight.w700,
                       decoration: TextDecoration.underline,
                     ),
@@ -661,15 +645,15 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
               if (_error != null) ...[
-                const SizedBox(height: 12),
-                Text(_error!, style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600)),
+                SizedBox(height: 12),
+                Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
               ],
-              const SizedBox(height: 24),
+              SizedBox(height: 24),
               ElevatedButton(
                 onPressed: _busy ? null : _login,
                 child: _busy
-                    ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Entrar'),
+                    ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                    : Text('Entrar'),
               ),
             ],
           ),
@@ -771,16 +755,16 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-        appBar: AppBar(title: const Text('Seu perfil')),
+        appBar: AppBar(title: Text('Seu perfil')),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 26),
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 26),
           children: [
-            const StepLabel('2 de 2 · O que você sabe e procura'),
-            const SizedBox(height: 12),
-            const Text('Uma habilidade e uma necessidade ajudam a IA a encontrar alguém compatível.', style: TextStyle(color: MobileColors.muted, height: 1.4)),
-            const SizedBox(height: 18),
-            const Text('O que você pode ensinar ou oferecer?', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            StepLabel('2 de 2 · O que você sabe e procura'),
+            SizedBox(height: 12),
+            Text('Uma habilidade e uma necessidade ajudam a encontrar pessoas com afinidades.', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.4)),
+            SizedBox(height: 18),
+            Text('O que você pode ensinar ou oferecer?', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
             _TagEditor(
               controller: _skillInput,
               values: _skills,
@@ -788,9 +772,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               onRemove: (value) => setState(() => _skills.remove(value)),
               hint: 'Ex.: conserto de celular',
             ),
-            const SizedBox(height: 16),
-            const Text('O que você quer aprender ou precisa?', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            SizedBox(height: 16),
+            Text('O que você quer aprender ou precisa?', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
             _TagEditor(
               controller: _needInput,
               values: _needs,
@@ -798,9 +782,9 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               onRemove: (value) => setState(() => _needs.remove(value)),
               hint: 'Ex.: aprender a usar computador',
             ),
-            const SizedBox(height: 18),
-            const Text('Interesses', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            SizedBox(height: 18),
+            Text('Interesses', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -818,11 +802,11 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
                 );
               }).toList(),
             ),
-            const SizedBox(height: 16),
-            const Text('Como prefere se conectar?', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
+            SizedBox(height: 16),
+            Text('Como prefere se conectar?', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
             SegmentedButton<String>(
-              segments: const [
+              segments: [
                 ButtonSegment(value: 'LEARN', label: Text('Aprender')),
                 ButtonSegment(value: 'TEACH', label: Text('Ensinar')),
                 ButtonSegment(value: 'BOTH', label: Text('Trocar')),
@@ -830,20 +814,20 @@ class _ProfileSetupScreenState extends State<ProfileSetupScreen> {
               selected: {_goal},
               onSelectionChanged: (selection) => setState(() => _goal = selection.first),
             ),
-            const SizedBox(height: 18),
-            const Text('Uma breve apresentação (opcional)', style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 6),
-            TextField(controller: _bio, maxLength: 600, maxLines: 3, decoration: const InputDecoration(hintText: 'Conte um pouco sobre você.')),
+            SizedBox(height: 18),
+            Text('Uma breve apresentação (opcional)', style: TextStyle(fontWeight: FontWeight.w700)),
+            SizedBox(height: 6),
+            TextField(controller: _bio, maxLength: 600, maxLines: 3, decoration: InputDecoration(hintText: 'Conte um pouco sobre você.')),
             if (_error != null) ...[
-              const SizedBox(height: 8),
-              Text(_error!, style: const TextStyle(color: MobileColors.danger, fontWeight: FontWeight.w600)),
+              SizedBox(height: 8),
+              Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontWeight: FontWeight.w600)),
             ],
-            const SizedBox(height: 16),
+            SizedBox(height: 16),
             ElevatedButton(
               onPressed: _busy ? null : _save,
               child: _busy
-                  ? const SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Encontrar conexões'),
+                  ? SizedBox.square(dimension: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text('Encontrar conexões'),
             ),
           ],
         ),
@@ -881,7 +865,7 @@ class _TagEditor extends StatelessWidget {
               IconButton.filledTonal(
                 onPressed: onAdd,
                 tooltip: 'Adicionar',
-                icon: const Icon(Icons.add_rounded),
+                icon: Icon(Icons.add_rounded),
               ),
             ],
           ),
@@ -996,11 +980,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const BrandWordmark(fontSize: 22),
+        title: Row(mainAxisSize: MainAxisSize.min, children: [BrandMark(size: 32), SizedBox(width: 8), Flexible(child: BrandWordmark(fontSize: 22))]),
         actions: [
           IconButton(
+            tooltip: 'Favoritos',
+            icon: Icon(Icons.bookmark_outline),
+            onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => FavoritesScreen(api: widget.api))),
+          ),
+          IconButton(
             tooltip: 'Notificações',
-            icon: const Icon(Icons.notifications_outlined),
+            icon: Icon(Icons.notifications_outlined),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -1011,7 +1000,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           ),
           IconButton(
             tooltip: 'Configurações',
-            icon: const Icon(Icons.settings_outlined),
+            icon: Icon(Icons.settings_outlined),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -1037,7 +1026,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _currentIndex,
         onDestinationSelected: (idx) => setState(() => _currentIndex = idx),
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.lightbulb_outline_rounded),
             selectedIcon: Icon(Icons.lightbulb_rounded),

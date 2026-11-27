@@ -1,0 +1,13 @@
+{
+  "executedAt": "2026-11-22T08:32:07.448Z",
+  "passed": true,
+  "platform": "Flutter Web in Chromium (not native Android/iOS)",
+  "modelVersion": "synthetic-v1-2db02ffc1b15",
+  "checks": [
+    "Actual UI login",
+    "Actual API/model response",
+    "Synthetic-data notice visible",
+    "Profile detail and index visible",
+    "Actual connection request accepted by API"
+  ]
+}

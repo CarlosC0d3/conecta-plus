@@ -6,37 +6,39 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     const saved = localStorage.getItem('conecta_current_user');
-    return saved ? JSON.parse(saved) : null;
+    try { return saved ? JSON.parse(saved) : null; } catch { localStorage.removeItem('conecta_current_user'); return null; }
   });
   const [token, setToken] = useState(() => localStorage.getItem('conecta_token') || null);
   const [isLoading, setIsLoading] = useState(true);
 
   // Validação ou carregamento inicial de sessão
   useEffect(() => {
+    let cancelled = false;
     async function loadUserSession() {
       if (token) {
         try {
           const profile = await api.getMe();
+          if (cancelled) return;
           setUser(profile);
           localStorage.setItem('conecta_current_user', JSON.stringify(profile));
         } catch (error) {
-          console.error('Sessão expirada ou inválida:', error);
-          logout();
+          if (!cancelled && [401, 403].includes(error.status)) logout();
         }
       }
-      setIsLoading(false);
+      if (!cancelled) setIsLoading(false);
     }
     loadUserSession();
+    return () => { cancelled = true; };
   }, [token]);
 
   const login = async (email, password) => {
     const response = await api.login({ email, password });
     if (response && response.token) {
       setToken(response.token);
-      setUser(response.user);
+      setUser(response.profile);
       localStorage.setItem('conecta_token', response.token);
-      localStorage.setItem('conecta_current_user', JSON.stringify(response.user));
-      return response.user;
+      localStorage.setItem('conecta_current_user', JSON.stringify(response.profile));
+      return response.profile;
     }
     throw new Error('Falha no login: dados inválidos.');
   };
@@ -45,10 +47,10 @@ export function AuthProvider({ children }) {
     const response = await api.register(userData);
     if (response && response.token) {
       setToken(response.token);
-      setUser(response.user);
+      setUser(response.profile);
       localStorage.setItem('conecta_token', response.token);
-      localStorage.setItem('conecta_current_user', JSON.stringify(response.user));
-      return response.user;
+      localStorage.setItem('conecta_current_user', JSON.stringify(response.profile));
+      return response.profile;
     }
     throw new Error('Falha no cadastro: não foi possível criar sua conta.');
   };
@@ -92,4 +94,3 @@ export function useAuth() {
   }
   return context;
 }
-

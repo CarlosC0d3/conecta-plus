@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { Outlet } from 'react-router-dom';
+import { Outlet, NavLink } from 'react-router-dom';
+import { Home, Search, Users, MessageSquare, User } from 'lucide-react';
 import Sidebar from './Sidebar';
 import Header from './Header';
-import AccessibilityBar from '../common/AccessibilityBar';
 
 export default function AppLayout() {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-bg-app)' }}>
+    <div className="app-shell" style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-bg-app)' }}>
       {/* Barra de Acessibilidade Superior */}
-      <AccessibilityBar />
 
       <div style={{ display: 'flex', flex: 1 }}>
         {/* Barra Lateral */}
@@ -25,7 +24,9 @@ export default function AppLayout() {
           </main>
         </div>
       </div>
+      <nav className="mobile-bottom-nav" aria-label="Navegação rápida">
+        {[[Home,'/app','Início'],[Search,'/app/explorar','Explorar'],[Users,'/app/conexoes','Conexões'],[MessageSquare,'/app/mensagens','Conversas'],[User,'/app/perfil','Perfil']].map(([Icon,to,label]) => <NavLink key={to} to={to} end={to === '/app'}><Icon size={22} aria-hidden="true"/><span>{label}</span></NavLink>)}
+      </nav>
     </div>
   );
 }
-

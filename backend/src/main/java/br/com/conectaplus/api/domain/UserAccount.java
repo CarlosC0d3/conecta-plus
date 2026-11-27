@@ -33,6 +33,29 @@ public class UserAccount {
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private Profile profile;
 
+    @Column(nullable=false)
+    private long sessionVersion;
+    public long getSessionVersion(){return sessionVersion;}
+    @Column(length = 64)
+    private String recoveryHash;
+    private Instant recoveryExpiresAt;
+    private Instant recoveryRequestedAt;
+
+    public boolean canRequestRecovery(Instant now) {
+        return recoveryRequestedAt == null || !recoveryRequestedAt.plusSeconds(60).isAfter(now);
+    }
+    public void beginRecovery(String hash, Instant now) {
+        recoveryHash = hash;
+        recoveryExpiresAt = now.plusSeconds(900);
+        recoveryRequestedAt = now;
+    }
+    public boolean acceptsRecovery(String hash, Instant now) {
+        return recoveryHash != null && recoveryExpiresAt != null && recoveryExpiresAt.isAfter(now)
+                && java.security.MessageDigest.isEqual(recoveryHash.getBytes(java.nio.charset.StandardCharsets.UTF_8),
+                    hash.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+    public void clearRecovery() { recoveryHash = null; recoveryExpiresAt = null; }
+
     protected UserAccount() {
     }
 
@@ -65,6 +88,7 @@ public class UserAccount {
 
     public void changePassword(String newPasswordHash) {
         this.passwordHash = newPasswordHash;
+        this.sessionVersion++;
     }
 
     public Profile getProfile() {

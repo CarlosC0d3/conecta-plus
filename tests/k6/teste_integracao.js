@@ -1,0 +1,6 @@
+import http from 'k6/http';
+import {check} from 'k6';
+const base=__ENV.BASE_URL||'http://host.docker.internal:18080/api';
+export const options={vus:1,iterations:1,thresholds:{http_req_failed:['rate==0'],http_req_duration:['p(95)<1500'],checks:['rate==1']},summaryTrendStats:['avg','min','med','max','p(90)','p(95)','p(99)']};
+export default function(){const payload={email:`k6-e2e-${Date.now()}@example.invalid`,password:'K6-Isolated-Test-2026',fullName:'[TESTE K6] Integracao',birthDate:'1960-01-01',city:'Aracaju',state:'SE'};const p={headers:{'Content-Type':'application/json'},timeout:'10s'};const created=http.post(`${base}/auth/register`,JSON.stringify(payload),p);let id;try{id=created.json().profile.id;}catch(_){}check(created,{'cadastro cria conta e token':r=>[200,201].includes(r.status)&&!!id&&!!r.json().token});const login=http.post(`${base}/auth/login`,JSON.stringify({email:payload.email,password:payload.password}),p);check(login,{'login corresponde a conta criada':r=>r.status===200&&r.json().profile.id===id&&!!r.json().token});const duplicate=http.post(`${base}/auth/register`,JSON.stringify(payload),{...p,responseCallback:http.expectedStatuses(409)});check(duplicate,{'cadastro duplicado rejeitado com 409':r=>r.status===409});}
+export function handleSummary(data){return {'/results/integration-summary.json':JSON.stringify(data,null,2)};}

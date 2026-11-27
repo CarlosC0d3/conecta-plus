@@ -1,3 +1,4 @@
+import ConnectionsPage from '../pages/Connections/ConnectionsPage';
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LandingPage from '../pages/Landing/LandingPage';
@@ -70,7 +71,9 @@ export default function AppRoutes() {
         }
       >
         <Route index element={<DashboardPage />} />
+        <Route path="conexoes" element={<ConnectionsPage />} />
         <Route path="explorar" element={<ExplorePage />} />
+        <Route path="favoritos" element={<ExplorePage favoritesOnly />} />
         <Route path="matches" element={<MatchesPage />} />
         <Route path="mensagens" element={<MessagesPage />} />
         <Route path="notificacoes" element={<NotificationsPage />} />
@@ -83,4 +86,3 @@ export default function AppRoutes() {
     </Routes>
   );
 }
-

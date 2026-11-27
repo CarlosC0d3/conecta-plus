@@ -20,7 +20,7 @@ class ConnectionsTab extends StatefulWidget {
 
 class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProviderStateMixin {
   late TabController _tabController;
-  Future<List<Map<String, dynamic>>> _connectionsFuture = Future.value(const []);
+  Future<List<Map<String, dynamic>>> _connectionsFuture = Future.value([]);
 
   @override
   void initState() {
@@ -62,14 +62,14 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erro ao responder à solicitação.')),
+          SnackBar(content: Text('Erro ao responder à solicitação.')),
         );
       }
     }
   }
 
   Future<void> _showReviewDialog(Map<String, dynamic> connection) async {
-    int rating = 5;
+    int rating = 0;
     final commentController = TextEditingController();
     bool busy = false;
     final otherName = connection['otherName'] ?? connection['user']?['fullName'] ?? 'esta conexão';
@@ -83,8 +83,8 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Como foi o compartilhamento de saberes?'),
-              const SizedBox(height: 12),
+              Text('Quanto essa troca ajudou você? Escolha de 1 (pouco útil) a 5 (muito útil).'),
+              SizedBox(height: 12),
               Center(
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -101,11 +101,12 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                   }),
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               TextField(
                 controller: commentController,
                 maxLines: 2,
-                decoration: const InputDecoration(
+                maxLength: 500,
+                decoration: InputDecoration(
                   hintText: 'Escreva um comentário sobre o aprendizado...',
                 ),
               ),
@@ -114,10 +115,10 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
           actions: [
             TextButton(
               onPressed: busy ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancelar'),
+              child: Text('Cancelar'),
             ),
             FilledButton(
-              onPressed: busy
+              onPressed: busy || rating < 1
                   ? null
                   : () async {
                       setDialogState(() => busy = true);
@@ -132,26 +133,27 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                         }
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Avaliação enviada com sucesso!')),
+                            SnackBar(content: Text('Avaliação enviada com sucesso!')),
                           );
                         }
                       } catch (e) {
                         setDialogState(() => busy = false);
                         if (mounted) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Não foi possível registrar a avaliação.')),
+                            SnackBar(content: Text('Não foi possível registrar a avaliação.')),
                           );
                         }
                       }
                     },
               child: busy
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                  : const Text('Salvar'),
+                  ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  : Text('Salvar'),
             ),
           ],
         ),
       ),
     );
+    commentController.dispose();
   }
 
   @override
@@ -165,7 +167,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
             labelColor: MobileColors.teal,
             unselectedLabelColor: MobileColors.muted,
             indicatorColor: MobileColors.teal,
-            tabs: const [
+            tabs: [
               Tab(text: 'Conectados'),
               Tab(text: 'Recebidas'),
               Tab(text: 'Enviadas'),
@@ -178,22 +180,22 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
             future: _connectionsFuture,
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
-                return const Center(child: CircularProgressIndicator());
+                return Center(child: CircularProgressIndicator());
               }
               if (snapshot.hasError) {
                 return Center(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text('Não foi possível carregar as conexões.'),
-                      const SizedBox(height: 10),
-                      FilledButton(onPressed: _load, child: const Text('Tentar novamente')),
+                      Text('Não foi possível carregar as conexões.'),
+                      SizedBox(height: 10),
+                      FilledButton(onPressed: _load, child: Text('Tentar novamente')),
                     ],
                   ),
                 );
               }
 
-              final all = snapshot.data ?? const [];
+              final all = snapshot.data ?? [];
               final accepted = all.where((c) => c['status'] == 'ACCEPTED').toList();
               final received = all.where((c) => c['status'] == 'PENDING' && c['incoming'] == true).toList();
               final sent = all.where((c) => c['status'] == 'PENDING' && c['incoming'] != true).toList();
@@ -219,23 +221,23 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
       return RefreshIndicator(
         onRefresh: () async => _load(),
         child: ListView(
-          padding: const EdgeInsets.all(24),
-          children: const [
+          padding: EdgeInsets.all(24),
+          children: [
             SizedBox(height: 60),
             Center(
               child: Column(
                 children: [
-                  Icon(Icons.people_outline_rounded, size: 54, color: MobileColors.muted),
+                  Icon(Icons.people_outline_rounded, size: 54, color: Theme.of(context).colorScheme.onSurfaceVariant),
                   SizedBox(height: 12),
                   Text(
                     'Nenhuma conexão ativa',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: MobileColors.ink),
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                   ),
                   SizedBox(height: 8),
                   Text(
                     'Explore perfis ou veja as recomendações para começar a compartilhar saberes.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: MobileColors.muted),
+                    style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                   ),
                 ],
               ),
@@ -248,7 +250,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
     return RefreshIndicator(
       onRefresh: () async => _load(),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         itemCount: items.length,
         itemBuilder: (ctx, i) {
           final c = items[i];
@@ -256,14 +258,14 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
           final city = c['otherCity'] ?? c['user']?['city'] ?? 'Sergipe';
 
           return Card(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: EdgeInsets.only(bottom: 12),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: MobileColors.line),
+              side: BorderSide(color: Theme.of(context).colorScheme.outline),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -271,37 +273,37 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                     children: [
                       CircleAvatar(
                         radius: 24,
-                        backgroundColor: MobileColors.mint,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         child: Text(
                           name.isNotEmpty ? name[0].toUpperCase() : '?',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(name, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                            const SizedBox(height: 2),
-                            Text(city, style: const TextStyle(color: MobileColors.muted, fontSize: 13)),
+                            Text(name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                            SizedBox(height: 2),
+                            Text(city, style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13)),
                           ],
                         ),
                       ),
                       IconButton(
                         tooltip: 'Avaliar troca',
                         onPressed: () => _showReviewDialog(c),
-                        icon: const Icon(Icons.star_rounded, color: MobileColors.orange),
+                        icon: Icon(Icons.star_rounded, color: MobileColors.orange),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: () => widget.onOpenChat(c),
-                    icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-                    label: const Text('Abrir Conversa'),
+                    icon: Icon(Icons.chat_bubble_outline_rounded, size: 18),
+                    label: Text('Abrir Conversa'),
                     style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(44),
+                      minimumSize: Size.fromHeight(44),
                       backgroundColor: MobileColors.teal,
                     ),
                   ),
@@ -316,13 +318,13 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
 
   Widget _buildReceivedList(List<Map<String, dynamic>> items) {
     if (items.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.inbox_outlined, size: 48, color: MobileColors.muted),
+              Icon(Icons.inbox_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
               SizedBox(height: 12),
               Text(
                 'Nenhuma solicitação recebida',
@@ -332,7 +334,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
               Text(
                 'Quando alguém quiser se conectar com você, o pedido aparecerá aqui.',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: MobileColors.muted),
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
               ),
             ],
           ),
@@ -343,7 +345,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
     return RefreshIndicator(
       onRefresh: () async => _load(),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         itemCount: items.length,
         itemBuilder: (ctx, i) {
           final c = items[i];
@@ -351,14 +353,14 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
           final message = c['message']?.toString() ?? '';
 
           return Card(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: EdgeInsets.only(bottom: 12),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: MobileColors.line),
+              side: BorderSide(color: Theme.of(context).colorScheme.outline),
             ),
             child: Padding(
-              padding: const EdgeInsets.all(14),
+              padding: EdgeInsets.all(14),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -366,47 +368,47 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                     children: [
                       CircleAvatar(
                         radius: 22,
-                        backgroundColor: MobileColors.mint,
+                        backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                         child: Text(
                           name.isNotEmpty ? name[0].toUpperCase() : '?',
-                          style: const TextStyle(fontWeight: FontWeight.w800, color: MobileColors.deepTeal),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: Theme.of(context).colorScheme.onSurface),
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      SizedBox(width: 12),
                       Expanded(
                         child: Text(
                           '$name enviou uma solicitação',
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
                         ),
                       ),
                     ],
                   ),
                   if (message.isNotEmpty) ...[
-                    const SizedBox(height: 10),
+                    SizedBox(height: 10),
                     Container(
-                      padding: const EdgeInsets.all(10),
+                      padding: EdgeInsets.all(10),
                       decoration: BoxDecoration(
                         color: MobileColors.paper,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: Text('"$message"', style: const TextStyle(fontStyle: FontStyle.italic, fontSize: 13)),
+                      child: Text('"$message"', style: TextStyle(fontStyle: FontStyle.italic, fontSize: 13)),
                     ),
                   ],
-                  const SizedBox(height: 12),
+                  SizedBox(height: 12),
                   Row(
                     children: [
                       Expanded(
                         child: OutlinedButton(
                           onPressed: () => _respond(c['id'].toString(), 'REJECTED'),
-                          child: const Text('Recusar'),
+                          child: Text('Recusar'),
                         ),
                       ),
-                      const SizedBox(width: 8),
+                      SizedBox(width: 8),
                       Expanded(
                         child: FilledButton(
                           onPressed: () => _respond(c['id'].toString(), 'ACCEPTED'),
                           style: FilledButton.styleFrom(backgroundColor: MobileColors.teal),
-                          child: const Text('Aceitar'),
+                          child: Text('Aceitar'),
                         ),
                       ),
                     ],
@@ -422,13 +424,13 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
 
   Widget _buildSentList(List<Map<String, dynamic>> items) {
     if (items.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
           padding: EdgeInsets.all(24),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(Icons.send_outlined, size: 48, color: MobileColors.muted),
+              Icon(Icons.send_outlined, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
               SizedBox(height: 12),
               Text(
                 'Nenhuma solicitação enviada pendente',
@@ -443,30 +445,30 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
     return RefreshIndicator(
       onRefresh: () async => _load(),
       child: ListView.builder(
-        padding: const EdgeInsets.all(16),
+        padding: EdgeInsets.all(16),
         itemCount: items.length,
         itemBuilder: (ctx, i) {
           final c = items[i];
           final name = c['otherName'] ?? c['user']?['fullName'] ?? 'Pessoa';
 
           return Card(
-            margin: const EdgeInsets.only(bottom: 12),
+            margin: EdgeInsets.only(bottom: 12),
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(16),
-              side: const BorderSide(color: MobileColors.line),
+              side: BorderSide(color: Theme.of(context).colorScheme.outline),
             ),
             child: ListTile(
               leading: CircleAvatar(
-                backgroundColor: MobileColors.mint,
+                backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
                 child: Text(
                   name.isNotEmpty ? name[0].toUpperCase() : '?',
-                  style: const TextStyle(fontWeight: FontWeight.bold, color: MobileColors.deepTeal),
+                  style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
                 ),
               ),
-              title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: const Text('Aguardando resposta do usuário', style: TextStyle(color: MobileColors.muted)),
-              trailing: const Icon(Icons.hourglass_top_rounded, color: MobileColors.orange, size: 20),
+              title: Text(name, style: TextStyle(fontWeight: FontWeight.w700)),
+              subtitle: Text('Aguardando resposta do usuário', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
+              trailing: Icon(Icons.hourglass_top_rounded, color: MobileColors.orange, size: 20),
             ),
           );
         },
@@ -479,22 +481,22 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
       future: widget.api.interactionHistory(),
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
-          return const Center(child: CircularProgressIndicator());
+          return Center(child: CircularProgressIndicator());
         }
-        final items = snapshot.data ?? const [];
+        final items = snapshot.data ?? [];
         if (items.isEmpty) {
           return RefreshIndicator(
             onRefresh: () async => setState(() {}),
             child: ListView(
-              padding: const EdgeInsets.all(24),
-              children: const [
+              padding: EdgeInsets.all(24),
+              children: [
                 SizedBox(height: 40),
-                Icon(Icons.history_rounded, size: 48, color: MobileColors.muted),
+                Icon(Icons.history_rounded, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
                 SizedBox(height: 12),
                 Text(
                   'Nenhum histórico registrado ainda.\nConecte-se com novos membros para construir sua jornada!',
                   textAlign: TextAlign.center,
-                  style: TextStyle(color: MobileColors.muted, fontSize: 16),
+                  style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 16),
                 ),
               ],
             ),
@@ -504,7 +506,7 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
         return RefreshIndicator(
           onRefresh: () async => setState(() {}),
           child: ListView.builder(
-            padding: const EdgeInsets.all(16),
+            padding: EdgeInsets.all(16),
             itemCount: items.length,
             itemBuilder: (context, index) {
               final item = items[index];
@@ -515,14 +517,14 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
               final isAccepted = type == 'CONNECTION_ACCEPTED';
 
               return Card(
-                margin: const EdgeInsets.only(bottom: 12),
+                margin: EdgeInsets.only(bottom: 12),
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
-                  side: const BorderSide(color: MobileColors.line),
+                  side: BorderSide(color: Theme.of(context).colorScheme.outline),
                 ),
                 child: Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -535,25 +537,25 @@ class _ConnectionsTabState extends State<ConnectionsTab> with SingleTickerProvid
                           size: 22,
                         ),
                       ),
-                      const SizedBox(width: 14),
+                      SizedBox(width: 14),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
                               title,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                             ),
-                            const SizedBox(height: 4),
+                            SizedBox(height: 4),
                             Text(
                               desc,
-                              style: const TextStyle(color: MobileColors.muted, fontSize: 14),
+                              style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 14),
                             ),
                             if (date.isNotEmpty) ...[
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6),
                               Text(
                                 'Data: $date',
-                                style: const TextStyle(color: MobileColors.muted, fontSize: 12, fontWeight: FontWeight.w500),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 12, fontWeight: FontWeight.w500),
                               ),
                             ],
                           ],

@@ -1,0 +1,36 @@
+import assert from 'node:assert/strict';
+import {writeFileSync} from 'node:fs';
+const base='http://127.0.0.1:18085/api';
+const checks=[];
+async function call(path,method='GET',body,token){const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:`Bearer ${token}`}:{})},body:body?JSON.stringify(body):undefined,signal:AbortSignal.timeout(20000)});const t=await r.text();return {status:r.status,data:t?JSON.parse(t):null};}
+const email=`readiness-${Date.now()}@example.invalid`, password='Local-validation-2026!';
+const a=await call('/auth/register','POST',{email,password,fullName:'Teste prontidão local',birthDate:'1962-03-21',city:'Aracaju',state:'SE',neighborhood:'Centro'});
+assert.ok([200,201].includes(a.status));
+const token=a.data.token;
+assert.equal(a.data.profile.birthDate,'1962-03-21');
+checks.push('Cadastro conserva nascimento e autentica');
+const u=await call('/users/me','PUT',{fullName:'Teste prontidão local',age:64,city:'Aracaju',state:'SE',neighborhood:'São José'},token);
+assert.equal(u.status,200);assert.equal(u.data.birthDate,'1962-03-21');assert.equal(u.data.neighborhood,'São José');
+checks.push('Edição preserva nascimento e salva bairro');
+const missing=await call('/auth/register','POST',{email:`missing-${Date.now()}@example.invalid`,password,fullName:'Teste incompleto',age:60,city:'Aracaju',state:'SE'});
+assert.equal(missing.status,400);checks.push('Cadastro sem nascimento recusado');
+const b=await call('/auth/register','POST',{email:`viewer-${Date.now()}@example.invalid`,password,fullName:'Visitante teste',birthDate:'1960-01-01',city:'Aracaju',state:'SE'});
+assert.ok([200,201].includes(b.status));
+const pub=await call(`/users/${a.data.profile.id}`,'GET',undefined,b.data.token);
+assert.equal(pub.status,200);for(const k of ['email','birthDate','neighborhood'])assert.equal(pub.data[k],undefined);
+checks.push('Outro usuário não recebe e-mail, nascimento ou bairro');
+const forgot=await call('/auth/forgot-password','POST',{email});assert.equal(forgot.status,200);
+let mail;
+for(let i=0;i<10;i++){const list=await (await fetch('http://127.0.0.1:18026/api/v1/messages')).json();mail=list.messages?.find(m=>m.To?.some(t=>t.Address===email));if(mail)break;await new Promise(r=>setTimeout(r,500));}
+assert.ok(mail,'Mensagem SMTP recebida no Mailpit');
+const detail=await (await fetch(`http://127.0.0.1:18026/api/v1/message/${mail.ID}`)).json();
+const resetCode=detail.Text.split(/\r?\n\r?\n/)[1].trim();
+const newPassword='Local-validation-new-2026!';
+assert.equal((await call('/auth/reset-password','POST',{email,resetCode,newPassword})).status,200);
+assert.ok([400,401,403].includes((await call('/auth/login','POST',{email,password})).status));
+assert.equal((await call('/auth/login','POST',{email,password:newPassword})).status,200);
+assert.ok([401,403].includes((await call('/users/me','GET',undefined,token)).status));
+assert.ok([400,401,403].includes((await call('/auth/reset-password','POST',{email,resetCode,newPassword})).status));
+checks.push('SMTP local, recuperação, senha anterior recusada, sessão revogada e código de uso único');
+writeFileSync('output/prontidao-local/api-regression.json',JSON.stringify({executedAt:new Date().toISOString(),checks},null,2));
+console.log(checks.join('\n'));

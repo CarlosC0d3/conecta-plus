@@ -26,7 +26,7 @@ class _ExploreTabState extends State<ExploreTab> {
   Future<List<Map<String, dynamic>>>? _usersFuture;
   final Set<String> _sentRequests = {};
 
-  final List<String> _cities = const [
+  final List<String> _cities = [
     'all',
     'Aracaju',
     'São Cristóvão',
@@ -91,14 +91,14 @@ class _ExploreTabState extends State<ExploreTab> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Bloquear usuário'),
+        title: Text('Bloquear usuário'),
         content: Text('Tem certeza que deseja bloquear $name? Você não verá mais suas informações nem mensagens.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancelar')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: MobileColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Bloquear'),
+            child: Text('Bloquear'),
           ),
         ],
       ),
@@ -134,22 +134,22 @@ class _ExploreTabState extends State<ExploreTab> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Informe o motivo da denúncia para a equipe de moderação:'),
-            const SizedBox(height: 12),
+            Text('Informe o motivo da denúncia para a equipe de moderação:'),
+            SizedBox(height: 12),
             TextField(
               controller: reasonController,
               maxLines: 3,
-              decoration: const InputDecoration(
+              decoration: InputDecoration(
                 hintText: 'Ex: Perfil ofensivo, comportamento inadequado...',
               ),
             ),
           ],
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancelar')),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Enviar denúncia'),
+            child: Text('Enviar denúncia'),
           ),
         ],
       ),
@@ -165,7 +165,7 @@ class _ExploreTabState extends State<ExploreTab> {
       );
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Denúncia registrada com sucesso. Ela será analisada.')),
+          SnackBar(content: Text('Denúncia registrada com sucesso. Ela será analisada.')),
         );
       }
     } on ApiException catch (e) {
@@ -191,8 +191,8 @@ class _ExploreTabState extends State<ExploreTab> {
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
+      backgroundColor: Theme.of(context).colorScheme.surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (ctx) => Padding(
@@ -207,27 +207,27 @@ class _ExploreTabState extends State<ExploreTab> {
                   width: 48,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: MobileColors.line,
+                    color: Theme.of(context).colorScheme.outline,
                     borderRadius: BorderRadius.circular(10),
                   ),
                 ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: 18),
               Row(
                 children: [
                   InitialAvatar(name: name, size: 68, imageUrl: avatar?.toString()),
-                  const SizedBox(width: 14),
+                  SizedBox(width: 14),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('$name, $age anos', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
-                        const SizedBox(height: 4),
+                        Text('$name, $age anos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800)),
+                        SizedBox(height: 4),
                         Row(
                           children: [
-                            const Icon(Icons.location_on_outlined, size: 16, color: MobileColors.teal),
-                            const SizedBox(width: 4),
-                            Text('$city - $state', style: const TextStyle(color: MobileColors.muted, fontWeight: FontWeight.w600)),
+                            Icon(Icons.location_on_outlined, size: 16, color: Theme.of(context).colorScheme.primary),
+                            SizedBox(width: 4),
+                            Text('$city - $state', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontWeight: FontWeight.w600)),
                           ],
                         ),
                       ],
@@ -236,16 +236,16 @@ class _ExploreTabState extends State<ExploreTab> {
                 ],
               ),
               if (bio.isNotEmpty) ...[
-                const SizedBox(height: 16),
-                const Text('Sobre', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-                const SizedBox(height: 4),
-                Text(bio, style: const TextStyle(height: 1.45, color: MobileColors.ink)),
+                SizedBox(height: 16),
+                Text('Sobre', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                SizedBox(height: 4),
+                Text(bio, style: TextStyle(height: 1.45, color: Theme.of(context).colorScheme.onSurface)),
               ],
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               ValueTags(label: 'O que sabe ensinar (Habilidades)', values: skills),
               ValueTags(label: 'O que procura aprender', values: needs),
               ValueTags(label: 'Interesses', values: interests),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               ElevatedButton.icon(
                 onPressed: isSent ? null : () {
                   Navigator.pop(ctx);
@@ -254,7 +254,7 @@ class _ExploreTabState extends State<ExploreTab> {
                 icon: Icon(isSent ? Icons.check_circle_outline : Icons.favorite_border_rounded),
                 label: Text(isSent ? 'Solicitação Já Enviada' : 'Solicitar Conexão'),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               Row(
                 children: [
                   Expanded(
@@ -263,11 +263,11 @@ class _ExploreTabState extends State<ExploreTab> {
                         Navigator.pop(ctx);
                         _reportUser(user);
                       },
-                      icon: const Icon(Icons.shield_outlined, size: 18),
-                      label: const Text('Denunciar'),
+                      icon: Icon(Icons.shield_outlined, size: 18),
+                      label: Text('Denunciar'),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   Expanded(
                     child: OutlinedButton.icon(
                       onPressed: () {
@@ -275,8 +275,8 @@ class _ExploreTabState extends State<ExploreTab> {
                         _blockUser(user);
                       },
                       style: OutlinedButton.styleFrom(foregroundColor: MobileColors.danger),
-                      icon: const Icon(Icons.block_rounded, size: 18),
-                      label: const Text('Bloquear'),
+                      icon: Icon(Icons.block_rounded, size: 18),
+                      label: Text('Bloquear'),
                     ),
                   ),
                 ],
@@ -291,7 +291,7 @@ class _ExploreTabState extends State<ExploreTab> {
   List<String> _extractList(dynamic value) {
     if (value is List) return value.whereType<String>().toList();
     if (value is Set) return value.whereType<String>().toList();
-    return const [];
+    return [];
   }
 
   @override
@@ -301,7 +301,7 @@ class _ExploreTabState extends State<ExploreTab> {
         // Barra de Busca e Filtros
         Container(
           color: Colors.white,
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
           child: Column(
             children: [
               TextField(
@@ -310,21 +310,21 @@ class _ExploreTabState extends State<ExploreTab> {
                 onSubmitted: (_) => _load(),
                 decoration: InputDecoration(
                   hintText: 'Buscar por saberes ou nome...',
-                  prefixIcon: const Icon(Icons.search_rounded, color: MobileColors.teal),
+                  prefixIcon: Icon(Icons.search_rounded, color: Theme.of(context).colorScheme.primary),
                   suffixIcon: IconButton(
-                    icon: const Icon(Icons.arrow_forward_rounded),
+                    icon: Icon(Icons.arrow_forward_rounded),
                     onPressed: _load,
                   ),
                 ),
               ),
-              const SizedBox(height: 10),
+              SizedBox(height: 10),
               SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   children: _cities.map((city) {
                     final isSelected = _selectedCity == city;
                     return Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: EdgeInsets.only(right: 8),
                       child: FilterChip(
                         label: Text(city == 'all' ? 'Todas as Cidades' : city),
                         selected: isSelected,
@@ -357,7 +357,7 @@ class _ExploreTabState extends State<ExploreTab> {
               future: _usersFuture,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const LoadingList();
+                  return LoadingList();
                 }
                 if (snapshot.hasError) {
                   return ScrollableMessage(
@@ -366,11 +366,11 @@ class _ExploreTabState extends State<ExploreTab> {
                     message: snapshot.error is ApiException
                         ? (snapshot.error as ApiException).message
                         : 'Não foi possível buscar participantes.',
-                    action: FilledButton(onPressed: _load, child: const Text('Tentar novamente')),
+                    action: FilledButton(onPressed: _load, child: Text('Tentar novamente')),
                   );
                 }
 
-                final users = snapshot.data ?? const [];
+                final users = snapshot.data ?? [];
                 if (users.isEmpty) {
                   return ScrollableMessage(
                     icon: Icons.search_off_rounded,
@@ -382,13 +382,13 @@ class _ExploreTabState extends State<ExploreTab> {
                         setState(() => _selectedCity = 'all');
                         _load();
                       },
-                      child: const Text('Limpar filtros'),
+                      child: Text('Limpar filtros'),
                     ),
                   );
                 }
 
                 return ListView.builder(
-                  padding: const EdgeInsets.all(16),
+                  padding: EdgeInsets.all(16),
                   itemCount: users.length,
                   itemBuilder: (context, index) {
                     final user = users[index];
@@ -402,17 +402,17 @@ class _ExploreTabState extends State<ExploreTab> {
                     final skills = _extractList(user['skillsOffered'] ?? user['skills']);
 
                     return Container(
-                      margin: const EdgeInsets.only(bottom: 14),
-                      padding: const EdgeInsets.all(16),
+                      margin: EdgeInsets.only(bottom: 14),
+                      padding: EdgeInsets.all(16),
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: MobileColors.line),
+                        border: Border.all(color: Theme.of(context).colorScheme.outline),
                         boxShadow: [
                           BoxShadow(
                             color: Colors.black.withAlpha(8),
                             blurRadius: 8,
-                            offset: const Offset(0, 2),
+                            offset: Offset(0, 2),
                           ),
                         ],
                       ),
@@ -422,35 +422,47 @@ class _ExploreTabState extends State<ExploreTab> {
                           Row(
                             children: [
                               InitialAvatar(name: name, size: 54, imageUrl: user['avatar']?.toString()),
-                              const SizedBox(width: 12),
+                              SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text('$name, $age anos', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-                                    const SizedBox(height: 2),
-                                    Text('$city - $state', style: const TextStyle(color: MobileColors.muted, fontSize: 13, fontWeight: FontWeight.w600)),
+                                    Text('$name, $age anos', style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
+                                    SizedBox(height: 2),
+                                    Text('$city - $state', style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant, fontSize: 13, fontWeight: FontWeight.w600)),
                                   ],
                                 ),
                               ),
                             ],
                           ),
                           if (bio.isNotEmpty) ...[
-                            const SizedBox(height: 10),
-                            Text(bio, maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 14, height: 1.4)),
+                            SizedBox(height: 10),
+                            Text(bio, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 14, height: 1.4)),
                           ],
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
+                          TextButton.icon(
+                            icon: Icon(Icons.bookmark_add_outlined),
+                            label: Text('Salvar nos favoritos'),
+                            onPressed: () async {
+                              try {
+                                await widget.api.addFavorite('${user['id'] ?? user['userId']}');
+                                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Perfil salvo nos favoritos.')));
+                              } catch (e) {
+                                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$e')));
+                              }
+                            },
+                          ),
                           ValueTags(label: 'Habilidades', values: skills),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10),
                           Row(
                             children: [
                               Expanded(
                                 child: OutlinedButton(
                                   onPressed: () => _showDetails(user),
-                                  child: const Text('Ver Detalhes'),
+                                  child: Text('Ver Detalhes'),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10),
                               Expanded(
                                 child: ElevatedButton(
                                   onPressed: isSent ? null : () => _sendRequest(user),

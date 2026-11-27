@@ -39,13 +39,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       _load();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Todas as notificações foram marcadas como lidas.')),
+          SnackBar(content: Text('Todas as notificações foram marcadas como lidas.')),
         );
       }
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Erro ao atualizar notificações.')),
+          SnackBar(content: Text('Erro ao atualizar notificações.')),
         );
       }
     }
@@ -64,11 +64,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Notificações'),
+        title: Text('Notificações'),
         actions: [
           IconButton(
             tooltip: 'Marcar todas como lidas',
-            icon: const Icon(Icons.done_all_rounded),
+            icon: Icon(Icons.done_all_rounded),
             onPressed: _markAllRead,
           ),
         ],
@@ -77,30 +77,30 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         future: _notificationsFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
             return Center(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text('Erro ao carregar notificações.'),
-                  const SizedBox(height: 12),
-                  FilledButton(onPressed: _load, child: const Text('Tentar novamente')),
+                  Text('Erro ao carregar notificações.'),
+                  SizedBox(height: 12),
+                  FilledButton(onPressed: _load, child: Text('Tentar novamente')),
                 ],
               ),
             );
           }
 
-          final list = snapshot.data ?? const [];
+          final list = snapshot.data ?? [];
           if (list.isEmpty) {
-            return const Center(
+            return Center(
               child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(Icons.notifications_none_rounded, size: 54, color: MobileColors.muted),
+                    Icon(Icons.notifications_none_rounded, size: 54, color: Theme.of(context).colorScheme.onSurfaceVariant),
                     SizedBox(height: 12),
                     Text(
                       'Nenhuma notificação',
@@ -110,7 +110,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                     Text(
                       'Você será avisado sobre novas solicitações, mensagens e aceites.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: MobileColors.muted),
+                      style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                     ),
                   ],
                 ),
@@ -121,9 +121,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           return RefreshIndicator(
             onRefresh: () async => _load(),
             child: ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               itemCount: list.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
+              separatorBuilder: (_, _) => SizedBox(height: 8),
               itemBuilder: (ctx, i) {
                 final item = list[i];
                 final isRead = item['read'] == true || item['readAt'] != null;
@@ -132,7 +132,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
 
                 return Card(
                   elevation: 0,
-                  color: isRead ? Colors.white : MobileColors.mint.withAlpha(50),
+                  color: isRead ? Theme.of(context).colorScheme.surface : Theme.of(context).colorScheme.surfaceContainerHighest,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                     side: BorderSide(
@@ -154,13 +154,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                       style: TextStyle(
                         fontWeight: isRead ? FontWeight.normal : FontWeight.w700,
                         fontSize: 15,
-                        color: MobileColors.ink,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     trailing: !isRead
                         ? IconButton(
                             tooltip: 'Marcar como lida',
-                            icon: const Icon(Icons.check_circle_outline_rounded, color: MobileColors.teal),
+                            icon: Icon(Icons.check_circle_outline_rounded, color: Theme.of(context).colorScheme.primary),
                             onPressed: () => _markRead(item['id'].toString()),
                           )
                         : null,

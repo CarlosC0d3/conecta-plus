@@ -40,6 +40,11 @@ public class UserSettings {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
+    @Column(name="learning_consent", nullable=false)
+    private boolean learningConsent = false;
+    public boolean isLearningConsent() { return learningConsent; }
+    public void setLearningConsent(boolean value) { learningConsent=value; updatedAt=Instant.now(); }
+
     protected UserSettings() {
     }
 

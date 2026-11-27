@@ -1,3 +1,4 @@
+import Avatar from '../../components/common/Avatar';
 import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Search, MapPin, Heart, Check, Filter, UserCheck, X, ShieldAlert, Ban } from 'lucide-react';
@@ -6,10 +7,12 @@ import Button from '../../components/ui/Button';
 import Badge from '../../components/ui/Badge';
 import api from '../../services/api';
 
-export default function ExplorePage() {
+export default function ExplorePage({ favoritesOnly = false }) {
   const [searchParams] = useSearchParams();
   const initialQuery = searchParams.get('q') || '';
 
+  const [favorites, setFavorites] = useState([]);
+  const [busyFavorite, setBusyFavorite] = useState(null);
   const [users, setUsers] = useState([]);
   const [searchTerm, setSearchTerm] = useState(initialQuery);
   const [roleFilter, setRoleFilter] = useState('all'); // 'all' | 'Ensina' | 'Precisa' | 'Oferece'
@@ -22,17 +25,34 @@ export default function ExplorePage() {
   useEffect(() => {
     async function loadUsers() {
       try {
-        const data = await api.getUsers();
+        const saved = await api.getFavorites();
+        setFavorites(saved.map(u => u.id));
+        const data = favoritesOnly ? saved : await api.getUsers();
         setUsers(data || []);
       } catch (err) {
-        console.error('Erro ao carregar usuários:', err);
+        setNotification(err.message);
       } finally {
         setIsLoading(false);
       }
     }
     loadUsers();
-  }, []);
+  }, [favoritesOnly]);
 
+  const toggleFavorite = async (user) => {
+    setBusyFavorite(user.id);
+    try {
+      if (favorites.includes(user.id)) {
+        await api.removeFavorite(user.id);
+        setFavorites(previous => previous.filter(id => id !== user.id));
+        if (favoritesOnly) setUsers(previous => previous.filter(item => item.id !== user.id));
+      } else {
+        await api.addFavorite(user.id);
+        setFavorites(previous => [...previous, user.id]);
+      }
+      setNotification('Favoritos atualizados.');
+    } catch (error) { setNotification(error.message); }
+    finally { setBusyFavorite(null); }
+  };
   const handleConnect = async (user) => {
     try {
       await api.sendRequest(user.id, 'Olá! Vi seu perfil no Explorar do Conecta+ e gostaria de me conectar!');
@@ -90,7 +110,7 @@ export default function ExplorePage() {
       {/* Cabeçalho da Página */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         <h1 style={{ fontSize: 'var(--font-size-3xl)' }}>
-          Explorar Pessoas e Saberes
+          {favoritesOnly ? 'Favoritos' : 'Explorar pessoas'}
         </h1>
         <p style={{ color: 'var(--color-text-muted)', fontSize: 'var(--font-size-base)' }}>
           Descubra vizinhos e pessoas em Sergipe dispostas a compartilhar conhecimentos ou aprender com você.
@@ -121,7 +141,7 @@ export default function ExplorePage() {
 
       {/* Barra de Filtros e Busca */}
       <Card style={{ padding: '20px' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'minmax(240px, 2fr) repeat(auto-fit, minmax(180px, 1fr))', gap: '16px', alignItems: 'center' }}>
+        <div className="explore-filters" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))', gap: '16px', alignItems: 'center' }}>
           {/* Campo de Busca */}
           <div style={{ position: 'relative' }}>
             <input
@@ -184,7 +204,7 @@ export default function ExplorePage() {
           </Button>
         </Card>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '20px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '20px' }}>
           {filteredUsers.map((user) => {
             const isConnected = connectedIds.includes(user.id);
             return (
@@ -199,8 +219,8 @@ export default function ExplorePage() {
               >
                 <div>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: '14px' }}>
-                    <img
-                      src={user.avatar}
+                    <Avatar
+                      name={user.name} src={user.avatar}
                       alt={`Foto de ${user.name}`}
                       style={{
                         width: '72px',
@@ -274,6 +294,9 @@ export default function ExplorePage() {
                   >
                     Ver Detalhes do Perfil
                   </Button>
+                  <Button variant="outline" disabled={busyFavorite === user.id} onClick={() => toggleFavorite(user)}>
+                    {favorites.includes(user.id) ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
+                  </Button>
                 </div>
               </Card>
             );
@@ -315,8 +338,8 @@ export default function ExplorePage() {
             </button>
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '18px', marginBottom: '20px' }}>
-              <img
-                src={selectedUser.avatar}
+              <Avatar
+                name={selectedUser.name} src={selectedUser.avatar}
                 alt=""
                 style={{ width: '84px', height: '84px', borderRadius: '50%', objectFit: 'cover', border: '3px solid var(--color-border)' }}
               />
@@ -405,4 +428,3 @@ export default function ExplorePage() {
     </div>
   );
 }
-

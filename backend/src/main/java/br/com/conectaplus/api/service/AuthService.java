@@ -29,6 +29,8 @@ public class AuthService {
     private final UserSettingsRepository settingsRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private RecoveryMailService recoveryMail;
 
     public AuthService(
             UserAccountRepository users,
@@ -43,7 +45,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        LocalDate birthDate = resolveBirthDate(request.birthDate(), request.age());
+        LocalDate birthDate = request.birthDate();
         String state = (request.state() == null || request.state().isBlank()) ? "SE" : request.state().trim().toUpperCase();
         validateAudience(birthDate, state);
 
@@ -69,6 +71,7 @@ public class AuthService {
                 skills,
                 needs,
                 interests);
+        profile.setNeighborhood(request.neighborhood());
         user.attachProfile(profile);
 
         UserAccount savedUser = users.save(user);
@@ -90,49 +93,60 @@ public class AuthService {
 
     @Transactional
     public Map<String, Object> forgotPassword(ForgotPasswordRequest request) {
-        String email = request.email().trim().toLowerCase();
-        UserAccount user = users.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "E-mail não cadastrado na plataforma."));
-        String resetCode = "123456";
-        return Map.of(
-                "success", true,
-                "message", "Código de recuperação enviado para " + email,
-                "resetCode", resetCode,
-                "instructions", "Use o código informado para redefinir sua senha com segurança.");
+        if (recoveryMail == null || !recoveryMail.available()) throw recoveryUnavailable();
+        var now = java.time.Instant.now();
+        users.lockByEmail(request.email().trim()).ifPresent(user -> {
+            if (!user.canRequestRecovery(now)) return;
+            byte[] bytes = new byte[32];
+            new java.security.SecureRandom().nextBytes(bytes);
+            String token = java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+            user.beginRecovery(tokenHash(token), now);
+            try {
+                recoveryMail.send(user.getEmail(), token);
+            } catch (org.springframework.mail.MailException failure) {
+                // Do not leak mailbox existence, credentials or token through the response/logs.
+                user.clearRecovery();
+            }
+        });
+        return Map.of("message", "Se houver uma conta com esse e-mail, você receberá as instruções de recuperação.");
     }
 
     @Transactional
     public Map<String, Object> resetPassword(ResetPasswordRequest request) {
-        String email = request.email().trim().toLowerCase();
-        UserAccount user = users.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "E-mail não encontrado."));
-        if (request.newPassword() == null || request.newPassword().trim().length() < 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "A nova senha deve ter no mínimo 6 caracteres.");
-        }
-        if (!"123456".equals(request.resetCode().trim()) && request.resetCode().trim().length() != 6) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código de recuperação inválido.");
-        }
-        user.changePassword(passwordEncoder.encode(request.newPassword().trim()));
-        users.save(user);
-        return Map.of("success", true, "message", "Senha redefinida com sucesso. Faça login com sua nova senha.");
+        if (recoveryMail == null || !recoveryMail.available()) throw recoveryUnavailable();
+        if (request.newPassword() == null || request.newPassword().length() < 8)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Use uma senha com pelo menos 8 caracteres.");
+        var user = users.lockByEmail(request.email().trim()).orElseThrow(this::invalidRecovery);
+        if (request.resetCode() == null || !user.acceptsRecovery(tokenHash(request.resetCode().trim()), java.time.Instant.now()))
+            throw invalidRecovery();
+        user.changePassword(passwordEncoder.encode(request.newPassword()));
+        user.clearRecovery();
+        return Map.of("message", "Senha redefinida. Entre com sua nova senha.");
     }
 
+    private String tokenHash(String token) {
+        try {
+            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(token.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); }
+    }
+    private ResponseStatusException invalidRecovery() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Código inválido ou expirado.");
+    }
+    private ResponseStatusException recoveryUnavailable() {
+        return new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                "A recuperação de senha está temporariamente indisponível.");
+    }
     @Transactional(readOnly = true)
     public ProfileView currentProfile(UUID userId) {
         UserAccount user = users.findWithProfileById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
-        return ApiMapper.profile(user);
+        return ApiMapper.privateProfile(user);
     }
 
     public UserAccount findUser(UUID userId) {
         return users.findById(userId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
-    }
-
-    private static LocalDate resolveBirthDate(LocalDate birthDate, Integer age) {
-        if (birthDate != null) return birthDate;
-        int resolvedAge = (age != null && age >= 50) ? age : 55;
-        return LocalDate.now().minusYears(resolvedAge);
     }
 
     static void validateAudience(LocalDate birthDate, String state) {
@@ -145,6 +159,6 @@ public class AuthService {
     }
 
     private AuthResponse response(UserAccount user) {
-        return new AuthResponse(jwtService.create(user.getId()), ApiMapper.profile(user));
+        return new AuthResponse(jwtService.create(user.getId(), user.getSessionVersion()), ApiMapper.privateProfile(user));
     }
 }

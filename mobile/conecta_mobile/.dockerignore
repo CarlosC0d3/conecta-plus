@@ -1,0 +1,9 @@
+build
+node_modules
+dist
+.gradle
+.dart_tool
+.git
+.env
+*.log
+android/key.properties

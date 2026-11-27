@@ -15,8 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 public class SettingsService {
     private final UserSettingsRepository settingsRepository;
     private final UserAccountRepository userRepository;
+    private final br.com.conectaplus.api.repository.ConnectionRequestRepository connections;
 
-    public SettingsService(UserSettingsRepository settingsRepository, UserAccountRepository userRepository) {
+    public SettingsService(UserSettingsRepository settingsRepository, UserAccountRepository userRepository, br.com.conectaplus.api.repository.ConnectionRequestRepository connections) {
+        this.connections=connections;
         this.settingsRepository = settingsRepository;
         this.userRepository = userRepository;
     }
@@ -34,11 +36,12 @@ public class SettingsService {
                 settings.isShowInExplore(),
                 settings.isReceiveAiRecommendations(),
                 settings.isHighContrast(),
-                settings.getFontSizeScale());
+                settings.getFontSizeScale(), settings.isLearningConsent());
     }
 
     @Transactional
     public UserSettingsDto updateSettings(UUID userId, UserSettingsDto dto) {
+        userRepository.lockById(userId).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuário não encontrado."));
         UserSettings settings = settingsRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     UserAccount user = userRepository.findById(userId)
@@ -52,12 +55,17 @@ public class SettingsService {
                 dto.highContrast(),
                 dto.fontSizeScale());
 
+        if (dto.learningConsent()!=null) {
+            settings.setLearningConsent(dto.learningConsent());
+            if (!dto.learningConsent()) connections.findByRequesterIdOrRecipientIdOrderByCreatedAtDesc(userId,userId)
+                .forEach(c -> c.setLearningSnapshot(null,null));
+        }
         UserSettings saved = settingsRepository.save(settings);
 
         return new UserSettingsDto(
                 saved.isShowInExplore(),
                 saved.isReceiveAiRecommendations(),
                 saved.isHighContrast(),
-                saved.getFontSizeScale());
+                saved.getFontSizeScale(), saved.isLearningConsent());
     }
 }

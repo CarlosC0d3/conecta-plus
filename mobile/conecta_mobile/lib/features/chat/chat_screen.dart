@@ -35,7 +35,7 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _loadMessages();
-    _pollingTimer = Timer.periodic(const Duration(seconds: 4), (_) => _pollMessages());
+    _pollingTimer = Timer.periodic(Duration(seconds: 4), (_) => _pollMessages());
   }
 
   @override
@@ -85,7 +85,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
           0.0,
-          duration: const Duration(milliseconds: 250),
+          duration: Duration(milliseconds: 250),
           curve: Curves.easeOut,
         );
       }
@@ -106,14 +106,14 @@ class _ChatScreenState extends State<ChatScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Bloquear usuário'),
+        title: Text('Bloquear usuário'),
         content: Text('Tem certeza que deseja bloquear $_otherName? Você não poderá mais trocar mensagens.'),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancelar')),
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: Text('Cancelar')),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: MobileColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Bloquear'),
+            child: Text('Bloquear'),
           ),
         ],
       ),
@@ -134,7 +134,7 @@ class _ChatScreenState extends State<ChatScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Não foi possível bloquear o usuário.')),
+          SnackBar(content: Text('Não foi possível bloquear o usuário.')),
         );
       }
     }
@@ -148,17 +148,17 @@ class _ChatScreenState extends State<ChatScreen> {
           children: [
             CircleAvatar(
               radius: 18,
-              backgroundColor: MobileColors.mint,
+              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
               child: Text(
                 _otherName.isNotEmpty ? _otherName[0].toUpperCase() : '?',
-                style: const TextStyle(fontWeight: FontWeight.bold, color: MobileColors.deepTeal),
+                style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface),
               ),
             ),
-            const SizedBox(width: 10),
+            SizedBox(width: 10),
             Expanded(
               child: Text(
                 _otherName,
-                style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -167,7 +167,7 @@ class _ChatScreenState extends State<ChatScreen> {
         actions: [
           IconButton(
             tooltip: 'Opções de moderação',
-            icon: const Icon(Icons.shield_outlined),
+            icon: Icon(Icons.shield_outlined),
             onPressed: _blockUser,
           ),
         ],
@@ -176,26 +176,26 @@ class _ChatScreenState extends State<ChatScreen> {
         children: [
           Expanded(
             child: _loading
-                ? const Center(child: CircularProgressIndicator())
+                ? Center(child: CircularProgressIndicator())
                 : _messages.isEmpty
                     ? Center(
                         child: Padding(
-                          padding: const EdgeInsets.all(24),
+                          padding: EdgeInsets.all(24),
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              const Icon(Icons.chat_bubble_outline_rounded, size: 48, color: MobileColors.muted),
-                              const SizedBox(height: 12),
+                              Icon(Icons.chat_bubble_outline_rounded, size: 48, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                              SizedBox(height: 12),
                               Text(
                                 'Inicie a conversa com $_otherName!',
-                                style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
                                 textAlign: TextAlign.center,
                               ),
-                              const SizedBox(height: 6),
-                              const Text(
+                              SizedBox(height: 6),
+                              Text(
                                 'Apresente seus saberes e pergunte sobre o que gostariam de trocar.',
                                 textAlign: TextAlign.center,
-                                style: TextStyle(color: MobileColors.muted),
+                                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
                               ),
                             ],
                           ),
@@ -204,7 +204,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     : ListView.builder(
                         controller: _scrollController,
                         reverse: true,
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                        padding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                         itemCount: _messages.length,
                         itemBuilder: (ctx, i) {
                           final msg = _messages[_messages.length - 1 - i];
@@ -216,15 +216,15 @@ class _ChatScreenState extends State<ChatScreen> {
                           return Align(
                             alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
                             child: Container(
-                              margin: const EdgeInsets.symmetric(vertical: 4),
-                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                              margin: EdgeInsets.symmetric(vertical: 4),
+                              padding: EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                               constraints: BoxConstraints(
                                 maxWidth: MediaQuery.of(context).size.width * 0.78,
                               ),
                               decoration: BoxDecoration(
                                 color: isMe ? MobileColors.teal : Colors.white,
                                 borderRadius: BorderRadius.circular(16),
-                                border: isMe ? null : Border.all(color: MobileColors.line),
+                                border: isMe ? null : Border.all(color: Theme.of(context).colorScheme.outline),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -232,10 +232,10 @@ class _ChatScreenState extends State<ChatScreen> {
                                   if (!isMe)
                                     Text(
                                       senderName,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w700,
-                                        color: MobileColors.teal,
+                                        color: Theme.of(context).colorScheme.primary,
                                       ),
                                     ),
                                   Text(
@@ -255,24 +255,24 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
           if (_error != null)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              color: MobileColors.danger.withAlpha(30),
+              padding: EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              color: Theme.of(context).colorScheme.error.withAlpha(30),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline_rounded, color: MobileColors.danger, size: 18),
-                  const SizedBox(width: 8),
+                  Icon(Icons.error_outline_rounded, color: Theme.of(context).colorScheme.error, size: 18),
+                  SizedBox(width: 8),
                   Expanded(
-                    child: Text(_error!, style: const TextStyle(color: MobileColors.danger, fontSize: 13)),
+                    child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 13)),
                   ),
                 ],
               ),
             ),
           SafeArea(
             child: Container(
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
-              decoration: const BoxDecoration(
+              padding: EdgeInsets.fromLTRB(14, 8, 14, 10),
+              decoration: BoxDecoration(
                 color: Colors.white,
-                border: Border(top: BorderSide(color: MobileColors.line)),
+                border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outline)),
               ),
               child: Row(
                 children: [
@@ -281,20 +281,20 @@ class _ChatScreenState extends State<ChatScreen> {
                       controller: _messageController,
                       minLines: 1,
                       maxLines: 4,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         hintText: 'Escreva sua mensagem...',
                         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                       onSubmitted: (_) => _send(),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: _sending ? null : _send,
                     style: IconButton.styleFrom(backgroundColor: MobileColors.teal),
                     icon: _sending
-                        ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.send_rounded, color: Colors.white),
+                        ? SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                        : Icon(Icons.send_rounded, color: Colors.white),
                   ),
                 ],
               ),

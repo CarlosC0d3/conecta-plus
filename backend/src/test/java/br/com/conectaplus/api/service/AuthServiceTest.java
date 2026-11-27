@@ -31,4 +31,14 @@ class AuthServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
     }
+    @Test
+    void recoveryFailsClosedWithoutReadingOrChangingAccounts() {
+        var users = org.mockito.Mockito.mock(br.com.conectaplus.api.repository.UserAccountRepository.class);
+        var service = new AuthService(users, null, null, null);
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE,
+                assertThrows(ResponseStatusException.class, () -> service.forgotPassword(null)).getStatusCode());
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE,
+                assertThrows(ResponseStatusException.class, () -> service.resetPassword(null)).getStatusCode());
+        org.mockito.Mockito.verifyNoInteractions(users);
+    }
 }
