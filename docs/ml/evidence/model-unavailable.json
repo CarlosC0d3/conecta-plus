@@ -1,6 +1,0 @@
-{
-  "executedAt": "2026-11-22T08:35:40.109Z",
-  "status": 503,
-  "passed": true,
-  "scenario": "Actual local ML process stopped; Spring API returns 503, no silent fallback"
-}

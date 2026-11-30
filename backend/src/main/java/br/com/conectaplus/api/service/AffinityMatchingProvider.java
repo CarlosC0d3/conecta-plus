@@ -4,11 +4,9 @@ import br.com.conectaplus.api.domain.Profile;
 import java.text.Normalizer;
 import java.util.*;
 import org.springframework.stereotype.Service;
-import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 
 /** Transparent matching from user-entered attributes; no training or inferred personal data. */
 @Service
-@ConditionalOnProperty(name="app.matching.mode", havingValue="affinity", matchIfMissing=true)
 public class AffinityMatchingProvider implements MatchingProvider {
     private Set<String> normalized(Set<String> values) {
         Set<String> result = new TreeSet<>();

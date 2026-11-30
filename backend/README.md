@@ -2,7 +2,7 @@
 
 Spring Boot, Java 17, PostgreSQL e migrações Flyway. A instalação completa está no [README principal](../README.md).
 
-A API inicia sem usuários de exemplo. O cálculo padrão de afinidades não depende de Python: `MATCHING_MODE=affinity`. Os controladores existentes de matches mantêm compatibilidade com ambas as interfaces.
+A API inicia sem usuários de exemplo. As afinidades são calculadas com os dados informados pelos próprios participantes e não dependem de Python.
 
 A migração V7 acrescenta autorização opcional e snapshots anteriores às avaliações. A autorização é desligada por padrão; revogação exclui snapshots. Endpoints públicos não expõem nascimento, e-mail nem bairro de outras pessoas.
 

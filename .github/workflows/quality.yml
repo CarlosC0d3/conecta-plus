@@ -26,17 +26,6 @@ jobs:
         working-directory: web
       - run: npm audit --audit-level=moderate
         working-directory: web
-  ml:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install -r requirements.txt
-        working-directory: ml
-      - run: python -m pytest -q
-        working-directory: ml
   flutter:
     runs-on: ubuntu-latest
     steps:

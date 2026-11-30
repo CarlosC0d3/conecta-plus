@@ -34,8 +34,6 @@ spring:
         format_sql: false
 
 app:
-  matching:
-    mode: ${MATCHING_MODE:affinity}
   cors:
     origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:18081,http://localhost:18082}
   mail:
@@ -44,11 +42,8 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     expiration-minutes: ${JWT_EXPIRATION_MINUTES:10080}
-  ml:
-    endpoint: ${ML_ENDPOINT:http://127.0.0.1:18090/rank}
-    token: ${ML_SERVICE_TOKEN:}
-    allow-synthetic: ${ML_ALLOW_SYNTHETIC:false}
-    allow-test-profiles: ${ML_ALLOW_TEST_PROFILES:false}
+  testing:
+    allow-profiles: ${ALLOW_TEST_PROFILES:false}
 
 springdoc:
   api-docs:

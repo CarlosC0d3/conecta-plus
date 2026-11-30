@@ -6,6 +6,4 @@ foreach($item in @(@{name='API';url='http://localhost:18088/api/health'},@{name=
   $checks+=@{service=$item.name;ok=$ok}
   Write-Output ("{0}: {1}" -f $item.name,$ok)
 }
-New-Item -ItemType Directory -Force (Join-Path $root 'output/uso-local') | Out-Null
-$checks | ConvertTo-Json | Set-Content (Join-Path $root 'output/uso-local/health.json')
 if (@($checks | Where-Object {!$_.ok}).Count) { exit 1 }

@@ -41,7 +41,7 @@ public class MatchingService {
             UserBlockRepository blocks,
             UserSettingsRepository settings,
             MatchingProvider ai,
-            @org.springframework.beans.factory.annotation.Value("${app.ml.allow-test-profiles:false}") boolean allowTestProfiles) {
+            @org.springframework.beans.factory.annotation.Value("${app.testing.allow-profiles:false}") boolean allowTestProfiles) {
         this.users = users;
         this.connections = connections;
         this.blocks = blocks;

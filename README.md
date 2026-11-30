@@ -41,4 +41,4 @@ O pipeline offline verifica a quantidade e a diversidade das avaliações, separ
 
 Java 17; Node 24; Flutter 3.44.0 para o build Docker; Python 3.12 apenas para treinamento offline. O uso cotidiano não exige Python. Testes criam dados somente em ambientes isolados. Nunca execute scripts k6 ou de integração no banco de uso.
 
-O arquivo `.env`, backups, avaliações exportadas e chaves não devem ser publicados. `.env.example` contém apenas os nomes das configurações. O histórico de experimentos anteriores está em `docs/historico` e `docs/ml`; não descreve o funcionamento padrão atual.
+O arquivo `.env`, backups, avaliações exportadas e chaves não devem ser publicados. `.env.example` contém apenas os nomes das configurações.
